@@ -12,7 +12,7 @@ import { canCopyImage } from './imageClipboard'
 import { silentLogger } from './log'
 import { isPreviewImage, supportsMetadata } from './metadata/formats'
 import { hasMetadata } from './metadata/normalize'
-import { imageDetailsMarkdown } from './metadata/rendering/markdown'
+import { imageHoverMarkdown } from './metadata/rendering/markdown'
 
 export interface AssetTreeNode {
   uri: vscode.Uri
@@ -109,7 +109,7 @@ export class AssetTreeProvider implements vscode.TreeDataProvider<AssetTreeNode>
         // on hover. Size rows never await the metadata worker.
         item.tooltip = this.metadata && supportsMetadata(element.uri.path) && !metadata
           ? undefined
-          : imageDetailsMarkdown(element.uri, metrics, settings, metadata, { view: 'hover' })
+          : imageHoverMarkdown(element.uri, metrics, settings, metadata)
         if (this.metadata && !metadata) { void this.metadata.get(element.uri) }
       }
       item.accessibilityInformation = { label: `${element.name}, ${hasMetadata(metadata) ? 'metadata available, ' : ''}${inlineLabel(metrics, settings)}` }
@@ -127,7 +127,7 @@ export class AssetTreeProvider implements vscode.TreeDataProvider<AssetTreeNode>
     if (this.disposed || token.isCancellationRequested) { return item }
     try {
       const metrics = await this.service.measure(element.uri)
-      if (!token.isCancellationRequested) { item.tooltip = imageDetailsMarkdown(element.uri, metrics, this.service.settings(element.uri), metadata, { view: 'hover' }) }
+      if (!token.isCancellationRequested) { item.tooltip = imageHoverMarkdown(element.uri, metrics, this.service.settings(element.uri), metadata) }
     }
     catch { /* A removed file should not interrupt the hover. */ }
     return item

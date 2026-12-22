@@ -15,19 +15,7 @@ export function hoverText(value: string, path = false): string {
   }).join('')
 }
 
-export function appendTableCell(markdown: MarkdownString, value: string): MarkdownString {
-  for (const [lineIndex, line] of value.split(/\r\n?|\n/).entries()) {
-    if (lineIndex) { markdown.appendMarkdown('<br>') }
-    for (const [partIndex, part] of line.split('|').entries()) {
-      if (partIndex) { markdown.appendMarkdown('&#124;') }
-      markdown.appendText(part)
-    }
-  }
-  return markdown
-}
-
-export function appendMarkdownText(markdown: MarkdownString, value: string, wrap: boolean): MarkdownString {
-  if (!wrap) { return markdown.appendText(value) }
+export function appendMarkdownText(markdown: MarkdownString, value: string): MarkdownString {
   // Wrap at words and path separators, keeping values such as dates, fractions
   // and ISO settings intact. Only oversized tokens need character wrapping.
   let width = 0

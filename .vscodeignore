@@ -8,6 +8,9 @@
 !dist/extension.js
 !dist/native-patch.js
 !dist/compression-preview.js
+!dist/gallery.js
+!dist/codicon.css
+!dist/codicon.ttf
 !dist/rolldown-runtime-*.js
 !dist/*.mjs
 !dist/codecs/*.wasm

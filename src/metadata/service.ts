@@ -35,6 +35,13 @@ export class MetadataService implements vscode.Disposable {
 
   peek(uri: vscode.Uri): AssetMetadata | undefined { return this.cache.get(uri.toString())?.result }
 
+  // Opening a gallery is an explicit read. A failed tree scan should not
+  // poison the preview, but tree refreshes must not start a retry loop.
+  getForPreview(uri: vscode.Uri): Promise<AssetMetadata | undefined> {
+    if (this.peek(uri)?.status === 'error') { this.cache.delete(uri.toString()) }
+    return this.get(uri)
+  }
+
   get(uri: vscode.Uri): Promise<AssetMetadata | undefined> {
     if (this.disposed) { return Promise.resolve(undefined) }
     if (!supportsMetadata(uri.path)) { return Promise.resolve({ status: 'unsupported', groups: [] }) }

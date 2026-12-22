@@ -20,11 +20,21 @@ interface FieldDefinition {
 // Order, labels, grouping and icons are one policy, shared by both views.
 const primaryFields: readonly FieldDefinition[] = [
   { key: 'Camera', label: 'Camera', icon: 'device-camera', section: 'equipment', emphasis: true },
-  { key: 'Lens', label: 'Lens', icon: 'circle-large-outline', section: 'equipment' },
+  {
+    key: 'Lens',
+    label: 'Lens',
+    icon: 'circle-large-outline',
+    section: 'equipment',
+  },
   { key: 'ExposureTime', label: 'Shutter speed', hoverLabel: 'Shutter', icon: 'watch', section: 'exposure', emphasis: true },
   { key: 'FNumber', label: 'Aperture', icon: 'circle-large-outline', section: 'exposure', emphasis: true },
   { key: 'ISO', label: 'ISO', icon: 'dashboard', section: 'exposure', emphasis: true },
-  { key: 'FocalLength', label: 'Focal length', icon: 'arrow-both', section: 'exposure' },
+  {
+    key: 'FocalLength',
+    label: 'Focal length',
+    icon: 'arrow-both',
+    section: 'exposure',
+  },
   { key: 'FocalLengthIn35mmFormat', label: '35mm equivalent', hoverLabel: '35mm equiv.', icon: 'arrow-both', section: 'exposure' },
   { key: 'ExposureCompensation', label: 'Exposure compensation', hoverLabel: 'EV comp.', icon: 'add', section: 'exposure' },
   { key: 'Captured', label: 'Captured', icon: 'info', section: 'image' },
@@ -39,6 +49,72 @@ const primaryFields: readonly FieldDefinition[] = [
   { key: 'Rating', label: 'Rating', icon: 'star-full' },
 ]
 const supplementalFields: readonly FieldDefinition[] = [
+  {
+    key: 'ExposureProgram',
+    label: 'Program',
+    icon: 'settings-gear',
+    section: 'exposure',
+  },
+  {
+    key: 'ExposureMode',
+    label: 'Exposure mode',
+    icon: 'settings',
+    section: 'exposure',
+  },
+  {
+    key: 'MeteringMode',
+    label: 'Metering',
+    icon: 'target',
+    section: 'exposure',
+  },
+  {
+    key: 'LightSource',
+    label: 'Light source',
+    icon: 'lightbulb',
+    section: 'exposure',
+  },
+  {
+    key: 'SceneCaptureType',
+    label: 'Scene',
+    icon: 'file-media',
+    section: 'exposure',
+  },
+  {
+    key: 'SubjectDistance',
+    label: 'Subject distance',
+    icon: 'arrow-both',
+    section: 'exposure',
+  },
+  {
+    key: 'SubjectDistanceRange',
+    label: 'Focus range',
+    icon: 'arrow-both',
+    section: 'exposure',
+  },
+  {
+    key: 'DigitalZoomRatio',
+    label: 'Digital zoom',
+    icon: 'zoom-in',
+    section: 'exposure',
+  },
+  {
+    key: 'BrightnessValue',
+    label: 'Brightness',
+    icon: 'lightbulb',
+    section: 'exposure',
+  },
+  {
+    key: 'MaxApertureValue',
+    label: 'Max aperture',
+    icon: 'circle-large-outline',
+    section: 'equipment',
+  },
+  {
+    key: 'SensingMethod',
+    label: 'Sensor',
+    icon: 'device-camera',
+    section: 'equipment',
+  },
   { key: 'Path', label: 'Path', icon: 'file' },
   { key: 'Size', label: 'Size', icon: 'database' },
   { key: 'Date', label: 'Date', icon: 'calendar', section: 'image' },

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { crc32 } from 'node:zlib'
 /* global setTimeout, fetch */
 import { chromium } from 'playwright'
+import { withCameraExif } from './ui/gallery-photo.mjs'
 import { inspectHoverRows } from './ui/hover-layout.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -54,6 +55,7 @@ try {
     engines: { vscode: '^1.90.0' },
     main: './extension.js',
     contributes: { commands: [
+      { command: 'assetMeterTest.dockGallery', title: 'Asset Meter Test: Dock Gallery' },
       { command: 'assetMeterTest.editSvg', title: 'Asset Meter Test: Edit SVG' },
       { command: 'assetMeterTest.reportClipboard', title: 'Asset Meter Test: Report Clipboard' },
       { command: 'assetMeterTest.restoreClipboard', title: 'Asset Meter Test: Restore Clipboard' },
@@ -92,6 +94,10 @@ try {
             } catch (error) { vscode.postMessage({ error: String(error) }) }
           })
         <\/script></body></html>\`
+      }))
+      context.subscriptions.push(vscode.commands.registerCommand('assetMeterTest.dockGallery', () => {
+        const uri = vscode.Uri.joinPath(vscode.workspace.workspaceFolders[0].uri, 'assets', 'images', 'hero.png')
+        return vscode.commands.executeCommand('vscode.openWith', uri, 'assetMeter.gallery')
       }))
       context.subscriptions.push(vscode.commands.registerCommand('assetMeterTest.editSvg', async () => {
         const uri = vscode.Uri.joinPath(vscode.workspace.workspaceFolders[0].uri, 'assets', 'logo.svg')
@@ -385,6 +391,10 @@ try {
   await command('Asset Meter Test: Restore Clipboard')
   clipboardSaved = false
   console.log('Copy UI passed: context menu paths for files and folders, PNG image content, SVG transparency, success notifications and ordinary file opening in both click modes.')
+  const studio = path.join(workspace, 'assets/images/studio.jpg')
+  await writeFile(studio, withCameraExif(await readFile(path.join(root, 'test/fixtures/sample.jpg'))))
+  await writeFile(path.join(workspace, 'assets/images/second.svg'), svg)
+  await name('second.svg').waitFor({ state: 'visible' })
   await name('hero.png').click({ button: 'right' })
   await page.getByRole('menuitem', { name: /Compress \/ Convert Images/ }).waitFor({ state: 'visible' })
   await page.getByRole('menuitem', { name: /Reveal in Explorer/ }).waitFor({ state: 'visible' })
@@ -400,23 +410,185 @@ try {
   assert.ok(separateGroup, 'Delete follows a separate menu separator')
   await page.screenshot({ path: path.join(root, 'artifacts/asset-tree-context-menu.png') })
   if (process.platform === 'darwin') { await page.getByRole('menuitem', { name: /Reveal in Finder/ }).waitFor({ state: 'visible' }) }
-  await page.getByRole('menuitem', { name: /Open Image Details/ }).click()
-  const detailsFrame = await waitFor(async () => {
-    for (const frame of page.frames()) {
-      if ((await frame.locator('body').textContent())?.replaceAll('\u00A0', ' ').includes('Asset Meter UI')) { return frame }
+  await page.getByRole('menuitem', { name: /Open in Asset Meter/ }).click()
+  const findGallery = () => waitFor(async () => {
+    for (const candidate of browser.contexts()[0].pages()) {
+      for (const frame of candidate.frames()) {
+        if (await frame.locator('#tags').getByText('Asset Meter UI', { exact: true }).isVisible()) { return frame }
+      }
     }
   })
+  const detailsFrame = await findGallery()
   const detailsImage = detailsFrame.getByRole('img', { name: 'Image preview', exact: true })
   await waitFor(() => detailsImage.evaluate(image => image.complete && image.naturalWidth > 0))
   assert.ok((await detailsFrame.locator('body').textContent()).includes('Metadata'))
-  assert.equal(await detailsFrame.getByRole('columnheader', { name: 'Field', exact: true }).count(), 1)
-  assert.equal(await detailsFrame.getByRole('columnheader').count(), 2, 'details table contains only Field and Value columns')
-  await detailsFrame.getByRole('cell', { name: 'Asset Meter UI', exact: true }).waitFor({ state: 'visible' })
-  await page.screenshot({ path: path.join(root, 'artifacts/image-metadata-preview.png') })
+  assert.equal(await detailsFrame.locator('#markdown').count(), 0)
+  assert.equal(await detailsFrame.locator('#basic').getByText('Dimensions', { exact: true }).count(), 1)
+  await detailsFrame.locator('#tags').getByText('Asset Meter UI', { exact: true }).waitFor({ state: 'visible' })
+  await detailsFrame.locator('#tags summary').click()
+  assert.equal(await detailsFrame.locator('#tags dl').isVisible(), false)
+  await detailsFrame.locator('#tags summary').click()
+  const thumbnail = detailsFrame.locator('nav button').last()
+  assert.equal(await thumbnail.evaluate(button => getComputedStyle(button).backgroundColor), 'rgba(0, 0, 0, 0)')
+  assert.ok(await thumbnail.locator('canvas').evaluate(canvas => canvas.width <= 144 && canvas.height === canvas.width))
+  assert.equal(await detailsFrame.locator('nav img').count(), 0)
+  assert.equal(await detailsFrame.locator('#stage canvas').count(), 0)
+  assert.ok(await detailsFrame.evaluate(async () => (await document.fonts.load('16px codicon')).length > 0))
+  await detailsFrame.locator('#info').click()
+  assert.equal(await detailsFrame.locator('#details').isVisible(), false)
+  await detailsFrame.locator('#info').click()
+  const gallery = detailsFrame.page()
+  await gallery.screenshot({ path: path.join(root, 'artifacts/image-metadata-preview.png') })
+  await detailsFrame.locator('#plus').click()
+  await waitFor(async () => (await detailsFrame.locator('#actual').textContent()) === '125%')
+  await gallery.keyboard.press('ArrowRight')
+  await detailsFrame.getByText('second.svg', { exact: true }).waitFor({ state: 'visible' })
+  await waitFor(() => detailsImage.evaluate(image => !image.hidden && image.naturalWidth === 160))
+  const zoomChecks = await detailsFrame.evaluate(async () => {
+    const photo = document.querySelector('#photo')
+    const stage = document.querySelector('#stage')
+    const minus = document.querySelector('#minus')
+    const plus = document.querySelector('#plus')
+    const current = document.querySelector('#actual')
+    const scroll = deltaY => stage.dispatchEvent(new WheelEvent('wheel', { deltaY }))
+    const samples = new Set()
+    const settle = async (target) => {
+      for (let i = 0; i < 120; i++) {
+        await new Promise(resolve => window.requestAnimationFrame(resolve))
+        const bounds = photo.getBoundingClientRect()
+        const percent = bounds.width / photo.naturalWidth * 100
+        if (Math.abs(percent - Number.parseFloat(current.textContent)) > 0.051 || Math.abs(bounds.height - bounds.width) > 0.001) {
+          throw new Error(`Scale mismatch: ${current.textContent} at ${bounds.width} × ${bounds.height}`)
+        }
+        samples.add(current.textContent)
+        // CSS zoom rounds layout to fractional CSS pixels.
+        if (Math.abs(bounds.width - photo.naturalWidth * target / 100) < 0.02) { return current.textContent }
+      }
+      throw new Error(`Zoom stuck at ${current.textContent}, expected ${target}%`)
+    }
+    for (let i = 0; i < 40; i++) { plus.click() }
+    scroll(-100)
+    await settle(800)
+    const max = plus.disabled
+    for (let i = 0; i < 40; i++) { scroll(100) }
+    await settle(10)
+    const min = minus.disabled
+    current.click()
+    await settle(100)
+    scroll(-1)
+    const tiny = await settle(100 * Math.exp(0.002))
+    scroll(-100)
+    const wheel = await settle(100 * Math.exp(0.202))
+    scroll(101)
+    await settle(100)
+    document.querySelector('#fit').click()
+    await settle(100)
+    return {
+      max,
+      min,
+      tiny,
+      wheel,
+      samples: samples.size,
+    }
+  })
+  assert.ok(zoomChecks.max && zoomChecks.min)
+  assert.equal(zoomChecks.tiny, '100.2%')
+  assert.equal(zoomChecks.wheel, '122.4%')
+  console.log('Gallery zoom checks', zoomChecks)
+  assert.equal(await detailsFrame.locator('#tags').isVisible(), false)
+  await detailsFrame.getByRole('button', { name: 'Previous image' }).click()
+  await detailsFrame.locator('#tags').getByText('Asset Meter UI', { exact: true }).waitFor({ state: 'visible' })
+  await detailsFrame.getByRole('button', { name: 'Next image' }).click()
+  await detailsFrame.getByText('second.svg', { exact: true }).waitFor({ state: 'visible' })
+  await detailsFrame.locator('nav button').first().click()
+  await detailsFrame.locator('#tags').getByText('Asset Meter UI', { exact: true }).waitFor({ state: 'visible' })
+  await detailsFrame.getByRole('button', { name: 'studio.jpg', exact: true }).click()
+  const exifPanel = detailsFrame.locator('#camera')
+  await exifPanel.getByText('SONY ILCE-6700', { exact: true }).waitFor({ state: 'visible', timeout: 5000 })
+  assert.match(await exifPanel.locator('summary').textContent(), /EXIF/)
+  const exifValues = await exifPanel.locator('dd').allTextContents()
+  for (const value of [
+    '35mm F1.8',
+    'Spot',
+    'Aperture priority',
+    'Daylight',
+    '1/125 s',
+    'f/2.8',
+    '400',
+    '35 mm',
+  ]) {
+    assert.ok(exifValues.includes(value), `Missing EXIF value ${value}`)
+  }
+  await gallery.screenshot({
+    path: path.join(root, 'artifacts/gallery-exif.png'),
+  })
+  await detailsFrame.locator('nav button').first().click()
+  await detailsFrame.locator('#tags').getByText('Asset Meter UI', { exact: true }).waitFor({ state: 'visible' })
+  assert.ok(await detailsFrame.locator('#exifStatus').isVisible())
+  assert.equal(await exifPanel.isVisible(), false)
+  // Simulate an extension host that can stat the file but never finishes EXIF.
+  await detailsFrame.evaluate(() => {
+    window.blockDetails = (event) => {
+      if (event.data.type === 'details') {
+        event.stopImmediatePropagation()
+        window.suppressedDetails = true
+      }
+    }
+    window.addEventListener('message', window.blockDetails, true)
+  })
+  await detailsFrame.getByRole('button', { name: 'studio.jpg', exact: true }).click()
+  await exifPanel.getByText('SONY ILCE-6700', { exact: true }).waitFor({ state: 'visible', timeout: 5000 })
+  assert.ok(await detailsFrame.locator('#basic').getByText('Size', { exact: true }).isVisible())
+  assert.ok(await detailsFrame.evaluate(() => {
+    window.removeEventListener('message', window.blockDetails, true)
+    return window.suppressedDetails
+  }))
+  assert.ok(gallery === page, 'gallery stays in the original workbench window')
+  await gallery.keyboard.press('Escape')
+  await waitFor(() => detailsFrame.isDetached(), 5000)
+  await page.bringToFront()
+  await command('Asset Meter Test: Dock Gallery')
+  const docked = await findGallery()
+  const dockedImage = docked.locator('#photo')
+  // With the gallery docked the tree is interactive. The same frame and
+  // thumbnail nodes must survive a round trip, even if decoding is slow.
+  await name('second.svg').waitFor({ state: 'visible' })
+  const strip = await docked.locator('nav').elementHandle()
+  await docked.evaluate(() => {
+    window.addEventListener('message', ({ data }) => {
+      if (data.type === 'navigate' && data.index === 0) { window.returnedToFirst = true }
+    })
+    const decode = HTMLImageElement.prototype.decode
+    HTMLImageElement.prototype.decode = async function () {
+      HTMLImageElement.prototype.decode = decode
+      await new Promise((resolve) => { window.finishDecode = resolve })
+      return decode.call(this)
+    }
+  })
+  await name('second.svg').click()
+  await docked.waitForFunction(() => !!window.finishDecode, null, { timeout: 5000 })
+  assert.ok(await dockedImage.isVisible(), 'previous frame stays visible during decode')
+  assert.equal(await docked.locator('#name').textContent(), 'hero.png')
+  await name('hero.png').click()
+  await docked.waitForFunction(() => window.returnedToFirst, null, { timeout: 5000 })
+  await docked.evaluate(() => window.finishDecode())
+  await docked.waitForFunction(() => document.querySelector('#name').textContent === 'hero.png')
+  await name('second.svg').click()
+  await docked.getByText('second.svg', { exact: true }).waitFor({ state: 'visible', timeout: 5000 })
+  assert.ok(await strip.evaluate(node => node === document.querySelector('nav')))
+  assert.equal(await dockedImage.evaluate(image => image.naturalWidth), 160)
+  await name('hero.png').click()
+  await docked.locator('#tags').getByText('Asset Meter UI', { exact: true }).waitFor({ state: 'visible', timeout: 5000 })
+  assert.equal(await dockedImage.evaluate(image => image.naturalWidth), 1)
+  assert.ok(await strip.evaluate(node => node === document.querySelector('nav')))
+  console.log('Tree navigation reused the gallery and kept the previous frame visible.')
+  await rm(studio)
+  await rm(path.join(workspace, 'assets/images/second.svg'))
+
   // Return to the tree before the existing SVG editor checks.
   await page.keyboard.press(`${prefix}+k`)
   await page.keyboard.press('w')
-  console.log('Metadata UI passed: indicator, hover and native Markdown preview show the same embedded Author field.')
+  console.log('Metadata UI passed: indicator, hover and gallery show the same embedded Author field.')
   await writeFile(path.join(workspace, 'assets/added.png'), Buffer.alloc(64))
   await name('added.png').waitFor({ state: 'visible' })
   const addedPath = path.join(workspace, 'assets/added.png')

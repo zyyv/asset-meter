@@ -19,15 +19,26 @@ export default defineConfig([
       neverBundle: ['vscode'],
       alwaysBundle: bundledDependencies,
     },
-    copy: [{
-      from: require.resolve('picomatch/LICENSE'),
-      to: 'dist/licenses',
-      rename: 'LICENSE-picomatch',
-    }, {
-      from: require.resolve('exifr/LICENSE'),
-      to: 'dist/licenses',
-      rename: 'LICENSE-exifr',
-    }],
+    copy: [
+      ...['codicon.css', 'codicon.ttf'].map(file => ({
+        from: require.resolve(`@vscode/codicons/dist/${file}`),
+        to: 'dist',
+      })),
+      ...['LICENSE', 'LICENSE-CODE'].map(file => ({
+        from: require.resolve(`@vscode/codicons/${file}`),
+        to: 'dist/licenses',
+        rename: `${file}-codicons`,
+      })),
+      {
+        from: require.resolve('picomatch/LICENSE'),
+        to: 'dist/licenses',
+        rename: 'LICENSE-picomatch',
+      }, {
+        from: require.resolve('exifr/LICENSE'),
+        to: 'dist/licenses',
+        rename: 'LICENSE-exifr',
+      },
+    ],
   },
   {
     entry: { 'metadata-worker': 'src/metadata/worker.ts' },
@@ -72,13 +83,17 @@ export default defineConfig([
       ]),
     ],
   },
-  {
-    entry: { 'compression-preview': 'src/compression/webview.js' },
+  ...[
+    { 'compression-preview': 'src/compression/webview.js' },
+    { gallery: 'src/metadata/webview.js' },
+  ].map(entry => ({
+    entry,
     outDir: 'dist',
     format: 'iife',
     outputOptions: { entryFileNames: '[name].js' },
     platform: 'browser',
+    deps: { alwaysBundle: bundledDependencies },
     target: 'es2022',
     sourcemap: true,
-  },
+  })),
 ])

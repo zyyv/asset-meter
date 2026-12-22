@@ -38,9 +38,25 @@ export function metadataPresentation(metadata: AssetMetadata): MetadataPresentat
   if (width && height && width > 0 && height > 0) {
     add('Dimensions', `${formatNumber(width)} × ${formatNumber(height)} px${width * height >= 1_000_000 ? ` · ${decimal(width * height / 1_000_000, 1)} MP` : ''}`, ['ImageWidth', 'ExifImageWidth', 'ImageHeight', 'ExifImageHeight'])
   }
-  const shutter = add('ExposureTime', formatted('ExposureTime'))
-  add('FNumber', formatted('FNumber'))
-  add('ISO', pick('ISO', 'PhotographicSensitivity'), ['ISO', 'PhotographicSensitivity'])
+  // Some cameras store only logarithmic APEX values. Prefer the actual
+  // exposure time and f-number when both representations are present.
+  const shutterValue = numeric(raw.get('ShutterSpeedValue'))
+  const apertureValue = numeric(raw.get('ApertureValue'))
+  const seconds = shutterValue === undefined
+    ? undefined
+    : formatMetadataValue('ExposureTime', String(2 ** -shutterValue))
+  const aperture = apertureValue === undefined
+    ? undefined
+    : formatMetadataValue('FNumber', String(2 ** (apertureValue / 2)))
+  const shutter = add('ExposureTime', formatted('ExposureTime') ?? seconds, ['ExposureTime', 'ShutterSpeedValue'])
+  add('FNumber', formatted('FNumber') ?? aperture, ['FNumber', 'ApertureValue'])
+  const isoKeys = [
+    'ISO',
+    'PhotographicSensitivity',
+    'ISOSpeed',
+    'StandardOutputSensitivity',
+  ]
+  add('ISO', pick(...isoKeys), isoKeys)
   add('FocalLength', formatted('FocalLength'))
   add('FocalLengthIn35mmFormat', formatted('FocalLengthIn35mmFormat'))
   add('WhiteBalance', formatted('WhiteBalance'))

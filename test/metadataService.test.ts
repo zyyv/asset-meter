@@ -4,7 +4,7 @@ import * as vscode from 'vscode'
 import { AssetTreeProvider } from '../src/assetTree'
 import { metadataLimits } from '../src/metadata/limits'
 import { normalizeMetadata } from '../src/metadata/normalize'
-import { ImageDetailsPreview } from '../src/metadata/preview'
+import { metadataPresentation } from '../src/metadata/presentation'
 import { MetadataService } from '../src/metadata/service'
 import { SizeService } from '../src/service'
 import { resetWorkspace, state, workspaceUris } from './support/workspace'
@@ -51,7 +51,7 @@ it('skips the worker when a remote read becomes stale before it finishes', async
   finally { release(); metadata.dispose(); service.dispose() }
 })
 
-it('metadata never delays statistics and hover plus Markdown preview share one cached parse', async () => {
+it('metadata never delays statistics and hover and gallery share one cached parse', async () => {
   const service = new SizeService()
   let release: () => void = () => {}
   let started: () => void = () => {}
@@ -61,7 +61,6 @@ it('metadata never delays statistics and hover plus Markdown preview share one c
   const reader = { parse: vi.fn(async () => { started(); await gate; return result }), dispose: vi.fn() }
   const metadata = new MetadataService(service, '', undefined, reader)
   const tree = new AssetTreeProvider(service, undefined, metadata)
-  const preview = new ImageDetailsPreview(service, metadata)
   const changed = vi.fn()
   tree.onDidChangeTreeData(changed)
   const node = { uri: logo, name: 'logo.png', isDirectory: false, hasChildren: false }
@@ -82,29 +81,17 @@ it('metadata never delays statistics and hover plus Markdown preview share one c
     assert.ok(!resolved.tooltip.value.includes('<script>'))
     assert.equal(resolved.tooltip.isTrusted, false)
     assert.equal((await tree.getTreeItem(node)).description, 'ⓘ · 10 B')
-    const documentUri = preview.uriFor(logo)
-    assert.equal(documentUri.query, '', 'webview resource roots must have the same empty query as image requests')
-    const content = await preview.provideTextDocumentContent(documentUri)
-    assert.match(content, /Shared camera/)
-    assert.ok(content.indexOf('![Image preview]') < content.indexOf('Path:'))
-    assert.ok(content.indexOf('Path:') < content.indexOf('### Metadata'))
-    const image = /!\[Image preview\]\(<([^>]+)>\)/.exec(content)?.[1]
-    assert.ok(image?.includes('/image/'), 'native Markdown uses a relative image on the virtual filesystem')
-    const provider = vi.mocked(vscode.workspace.registerFileSystemProvider).mock.calls.at(-1)?.[1]
-    assert.ok(provider)
-    const imageUri = vscode.Uri.parse(`asset-meter-details:${image}`)
-    assert.ok(imageUri.path.startsWith(`${documentUri.path.slice(0, documentUri.path.lastIndexOf('/'))}/`), 'image stays inside the Markdown preview resource root')
-    assert.equal(new TextDecoder().decode(await provider.readFile(documentUri)), content)
-    assert.equal((await provider.stat(documentUri)).size, Buffer.byteLength(content))
-    await provider.readFile(imageUri)
-    assert.equal(vi.mocked(vscode.workspace.fs.readFile).mock.calls.at(-1)?.[0].toString(), logo.toString())
+    const cached = await metadata.get(logo)
+    assert.ok(cached)
+    const fields = metadataPresentation(cached).fields
+    assert.ok(fields.some(field => field.key === 'Camera' && field.value === 'Shared camera'))
     assert.equal(reader.parse.mock.calls.length, 1, 'opening the full preview does not reparse the image')
     assert.equal(changed.mock.calls.length, 1)
     assert.equal(changed.mock.calls[0]?.[0], node, 'only the parsed resource row refreshes')
     metadata.dispose()
     assert.equal(reader.dispose.mock.calls.length, 1)
   }
-  finally { preview.dispose(); tree.dispose(); metadata.dispose(); service.dispose() }
+  finally { tree.dispose(); metadata.dispose(); service.dispose() }
 })
 
 it('metadata drops invalidated in-flight results and caches negative results without repeated reads', async () => {
@@ -166,6 +153,31 @@ it('metadata bounds its LRU cache, handles remote bytes, and isolates read/parse
     assert.equal((await metadata.get(logo))?.status, 'error')
     metadata.invalidate([logo])
     assert.equal((await metadata.get(logo))?.status, 'ready', 'a parse failure cannot poison later jobs')
+  }
+  finally { metadata.dispose(); service.dispose() }
+})
+
+it('retries a failed tree read when opening the gallery and shares concurrent recovery', async () => {
+  const service = new SizeService()
+  const recovered = normalizeMetadata({
+    exif: { Model: 'Camera', ISO: 400 },
+  })
+  const reader = {
+    parse: vi.fn(async () => recovered),
+    dispose() {},
+  }
+  reader.parse.mockResolvedValueOnce({ status: 'error', groups: [], message: 'File unavailable' })
+  const metadata = new MetadataService(service, '', undefined, reader)
+  try {
+    assert.equal((await metadata.get(logo))?.status, 'error')
+    assert.equal((await metadata.get(logo))?.status, 'error')
+    assert.equal(reader.parse.mock.calls.length, 1)
+    const preview = metadata.getForPreview(logo)
+    assert.equal(metadata.getForPreview(logo), preview)
+    assert.equal(await preview, recovered)
+    assert.equal(await metadata.get(logo), recovered)
+    assert.equal(await metadata.getForPreview(logo), recovered)
+    assert.equal(reader.parse.mock.calls.length, 2)
   }
   finally { metadata.dispose(); service.dispose() }
 })

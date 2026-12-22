@@ -7,8 +7,8 @@
 | 数据契约与过滤 | `types.ts`、`normalize.ts`、`formats.ts` | 支持格式、有效字段和输出裁剪；资源预算统一在 `limits.ts` |
 | 异步解析 | `runner.ts` → `worker.ts` → `parser.ts` | `parsing/exifr.ts` 适配 exifr，`png.ts` / `webp.ts` 读取容器，`source.ts` 管理分段读取与解压预算 |
 | 展示模型 | `presentation/index.ts` | `format.ts` 格式化值，`fields.ts` 定义标签、顺序、图标和分组，`summary.ts` 选择悬停摘要 |
-| 视图渲染 | `rendering/markdown.ts` | `hover.ts` 负责原生 tooltip 布局，`text.ts` 集中转义、换行及 Markdown 单元格处理 |
-| 缓存与预览 | `service.ts`、`preview.ts` | 并发请求合并、失效通知，以及只读 Markdown / 图片虚拟文件系统 |
+| 视图渲染 | `rendering/markdown.ts` | `hover.ts` 负责原生 tooltip 布局，`text.ts` 负责转义和换行 |
+| 缓存与预览 | `service.ts`、`preview.ts` | 并发请求合并、失效通知，图片选择和图库入口 |
 
 ```mermaid
 flowchart LR
@@ -17,7 +17,7 @@ flowchart LR
   Worker --> Cache
   Cache --> View[共享展示模型]
   View --> Hover[Hover]
-  View --> Details[Markdown 详情]
+  View --> Gallery[图片图库 gallery.ts / galleryHtml.ts / webview.js]
 ```
 
 **常见修改**

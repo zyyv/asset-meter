@@ -9,7 +9,8 @@ import { BatchImageCompression } from './compression/batch'
 import { ImageCompression } from './compression/preview'
 import { SizeDecorationProvider } from './decorations'
 import { ImageClipboard } from './imageClipboard'
-import { ImageDetailsPreview } from './metadata/preview'
+import { registerGallery, selectGalleryImage } from './metadata/gallery'
+import { previewImage } from './metadata/preview'
 import { MetadataService } from './metadata/service'
 import { getNativePatchStatus, installNativePatch, restoreNativePatch } from './nativePatch'
 import { assetResource, deleteResource, registerResourceActions } from './resourceActions'
@@ -30,7 +31,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
   output.info(`Activating ${context.extension.id} ${context.extension.packageJSON.version}; VS Code ${vscode.version}`, JSON.stringify({ appRoot: vscode.env.appRoot, remoteName: vscode.env.remoteName }))
   const service = new SizeService(output)
   const metadata = new MetadataService(service, join(context.extensionPath, 'dist'), output)
-  const imageDetails = new ImageDetailsPreview(service, metadata)
   const imageClipboard = new ImageClipboard()
   const assetActions = new AssetTreeActions(output, imageClipboard)
   const refresh = (uris: readonly vscode.Uri[]) => {
@@ -97,7 +97,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
   context.subscriptions.push(
     service,
     metadata,
-    imageDetails,
+    registerGallery(context.extensionUri, service, metadata),
     assetTree,
     assetView,
     decorations,
@@ -105,10 +105,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
     batchCompression,
     svgPreview,
     imageClipboard,
-    vscode.commands.registerCommand('assetMeter.openFile', (uri: vscode.Uri) => assetActions.open(uri)),
+    vscode.commands.registerCommand('assetMeter.openFile', async (uri: vscode.Uri) => {
+      if (!await selectGalleryImage(uri)) { await assetActions.open(uri) }
+    }),
     registerResourceActions({
       openSvg: uri => svgPreview.open(uri),
-      previewImage: uri => imageDetails.open(uri),
+      previewImage,
       compressImage: uri => compression.compress(uri),
       compressImages: uris => batchCompression.compress(uris),
       copyRelativePath: uri => uri && assetActions.copy(uri, 'relative'),

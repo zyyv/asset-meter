@@ -55,6 +55,18 @@
     }
   },
   "contributes": {
+    "customEditors": [
+      {
+        "viewType": "assetMeter.gallery",
+        "displayName": "Asset Meter",
+        "selector": [
+          {
+            "filenamePattern": "*.{jpg,jpeg,jpe,png,webp,gif,avif,svg,ico,bmp,tif,tiff,heic,heif,iiq}"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
     "views": {
       "explorer": [
         {
@@ -98,9 +110,9 @@
       },
       {
         "command": "assetMeter.previewImage",
-        "title": "Open Image Details",
+        "title": "Open in Asset Meter",
         "category": "Asset Meter",
-        "icon": "$(info)"
+        "icon": "$(file-media)"
       },
       {
         "command": "assetMeter.revealInExplorer",
@@ -535,7 +547,7 @@
   },
   "scripts": {
     "build": "tsdown",
-    "watch": "tsdown --watch",
+    "dev": "tsdown --watch",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "pnpm build && vitest run",
@@ -560,6 +572,7 @@
     "@types/node": "^26.6.12",
     "@types/picomatch": "^4.0.3",
     "@types/vscode": "1.90.0",
+    "@vscode/codicons": "0.0.46-24",
     "@vscode/test-electron": "^4.0.0",
     "@vscode/vsce": "^4.1.1",
     "bumpp": "^12.3.0",

@@ -82,3 +82,26 @@ it('does not regroup custom text fields that share names with generated image su
   const result = metadataPresentation(normalizeMetadata({ pngText: { Date: 'custom date', Time: 'custom time', Image: 'custom image', Resolution: 'custom resolution' } }))
   assert.deepEqual(result.rows.map(row => row.section), ['details', 'details', 'details', 'details'])
 })
+
+it('retains EXIF shooting settings and derives missing values from APEX', () => {
+  const result = metadataPresentation(normalizeMetadata({
+    exif: {
+      MeteringMode: 'Spot',
+      ExposureProgram: 'Manual',
+      SubjectDistance: 1.25,
+      DigitalZoomRatio: 2,
+      ApertureValue: 4,
+      ShutterSpeedValue: 7,
+      ISOSpeed: 250,
+    },
+  }))
+  const values = Object.fromEntries(result.fields.map(field => [field.key, field.value]))
+  assert.equal(values.MeteringMode, 'Spot')
+  assert.equal(values.ExposureProgram, 'Manual')
+  assert.equal(values.SubjectDistance, '1.25 m')
+  assert.equal(values.DigitalZoomRatio, '2×')
+  assert.equal(values.FNumber, 'f/4')
+  assert.equal(values.ExposureTime, '1/128 s')
+  assert.equal(values.ISO, '250')
+  assert.equal(values.ShutterSpeedValue, undefined)
+})

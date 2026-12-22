@@ -52,7 +52,7 @@ Explorer 中的 **Asset Meter** 面板按 `assetMeter.include` / `assetMeter.exc
 
 在此面板悬停 JPEG、PNG、GIF、WebP、AVIF、SVG、ICO 或 BMP 时，上方显示图片预览，下方显示 **Path** 和 **Size**（含精确字节数）。预览支持本地及远程开发文件；其他文件和虚拟文件系统资源显示文字信息，目录仍保留文件数量和总大小。
 
-检测到图片包含 metadata 时，Asset Meter 面板会在统计左侧显示 **`ⓘ`**。悬停可查看 EXIF、GPS、XMP、IPTC、ICC 或 PNG 文本等信息；在原 Explorer 或此面板右键选择 **Open Image Details**，会打开原生 Markdown 预览，上方为图片，下方为路径、体积和 metadata。悬停以居中的 `--------   MetaData   --------` 分隔基础信息，下面按相机与镜头、拍摄参数、时间与尺寸组织 key/value 行，Path、Size 和 metadata 统一使用普通 tooltip 字体和无边框双列布局，灰色 key 靠左、亮色 value 靠右并保留间距，多行 value 与 key 首行对齐；metadata 分组之间只留一个空行。每个 key 前保留灰色的内置 Codicons 图标和 4px 间距，key 与 value 使用统一行布局，共享首行文字基线，无需额外图标依赖或图片下载。日期、像素、焦距、颜色与 GPS 值自动格式化，省略未评级、默认方向、固件和重复时间。详情窗口使用同一份格式化结果，保留「字段 / 值」两列表格；没有有效数据时隐藏整个 Metadata 区域。EXIF 保留常用拍摄信息，过滤版本号、内部结构、校准数据和二进制块，重复字段只展示一次。不支持的格式仍可查看基本信息，图像能否显示取决于编辑器的格式支持。
+检测到图片包含 metadata 时，Asset Meter 面板会在统计左侧显示 **`ⓘ`**。悬停可查看 EXIF、GPS、XMP、IPTC、ICC 或 PNG 文本等信息；在原 Explorer 或此面板右键选择 **Open in Asset Meter**，可在当前工作台的弹窗中浏览同目录图片，按 **Esc** 关闭。若 VS Code 不支持或已禁用模态编辑器，图库会在普通标签页打开。点击缩略图或按左右方向键切图，滚轮和触控板以指针为中心连续缩放（10% 至 800%），加减按钮按档位缩放，拖动平移。点击百分比恢复 100%。适应窗口时，超大图可以缩小到 10% 以下。点击底部的侧栏图标显示或隐藏图片详情。右侧分组展示图片属性、EXIF 相机与曝光参数、GPS 位置和其他元数据。悬停目录可查看完整路径，点击文件名旁的复制按钮可复制绝对路径。悬停以居中的 `--------   MetaData   --------` 分隔基础信息，下面按相机与镜头、拍摄参数、时间与尺寸组织 key/value 行，Path、Size 和 metadata 统一使用普通 tooltip 字体和无边框双列布局，灰色 key 靠左、亮色 value 靠右并保留间距，多行 value 与 key 首行对齐；metadata 分组之间只留一个空行。每个 key 前保留灰色的内置 Codicons 图标和 4px 间距，key 与 value 使用统一行布局，共享首行文字基线，无需额外图标依赖或图片下载。日期、像素、焦距、颜色与 GPS 值自动格式化，省略未评级、默认方向、固件和重复时间。详情窗口使用同一份格式化结果，按可折叠分组展示；没有有效数据时隐藏整个 Metadata 区域。EXIF 保留常用拍摄信息，过滤版本号、内部结构、校准数据和二进制块，重复字段只展示一次。不支持的格式仍可查看基本信息，图像能否显示取决于编辑器的格式支持。
 
 Metadata 通过 `exifr` 在独立 Worker 中按需异步解析，不阻塞体积统计；悬停与 Markdown 预览共享最多 256 个资源的 LRU 缓存，并合并同一文件的并发请求。无 metadata 和解析失败的结果也会缓存，修改、删除、重命名或手动刷新后失效。Worker 串行处理任务，10 秒超时，空闲 15 秒释放；本地文件按段读取，远程或虚拟文件最大读取 32 MiB。PNG / WebP 的 metadata 段最多读取 8 MiB，PNG 解压后的数据也累计限制为 8 MiB，过大的字段会截断，悬停展示拍摄摘要和最多 4 个补充字段，完整预览使用同一份已缓存数据。
 
@@ -282,3 +282,5 @@ VSCODE_EXECUTABLE_PATH="/path/to/test/Code" pnpm test:compression:ui
 不指定可执行路径时，集成测试下载 VS Code 1.90.2。UI 检查使用临时配置和工作区；补丁检查必须使用可丢弃的应用副本。
 
 按[发布指南](https://github.com/zyyv/asset-meter/blob/main/docs/PUBLISHING.md)配置发布者以及仓库密钥 `VSCE_TOKEN` 和 `OVSX_TOKEN` 后，提交代码并运行 `pnpm release`。在 bumpp 中选择版本，它会更新 `package.json`、提交并推送 `v*` tag。GitHub Actions 随后执行检查和打包，将同一份 VSIX 发布到 Visual Studio Marketplace 和 Open VSX，再创建附带自动生成的更新说明及 VSIX 的 GitHub Release。`CHANGELOG.md` 按需手动维护。欢迎通过 [GitHub Issues](https://github.com/zyyv/asset-meter/issues)提交可复现的问题和改进建议。
+
+图库图标来自 [Microsoft Codicons](https://github.com/microsoft/vscode-codicons)，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。

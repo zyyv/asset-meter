@@ -42,6 +42,18 @@ export function formatMetadataValue(key: string, value: string): string {
   if (key === 'FNumber' && number !== undefined && number > 0) { return `f/${decimal(number)}` }
   if ((key === 'FocalLength' || key === 'FocalLengthIn35mmFormat') && number !== undefined) { return `${decimal(number)} mm` }
   if ((key === 'ExposureCompensation' || key === 'ExposureBiasValue') && number !== undefined) { return `${number > 0 ? '+' : ''}${decimal(number)} EV` }
+  if (key === 'SubjectDistance' && number !== undefined) {
+    return number > 0
+      ? `${decimal(number)} m`
+      : 'Unknown'
+  }
+  if (key === 'DigitalZoomRatio' && number !== undefined) {
+    return number > 0
+      ? `${decimal(number)}×`
+      : 'Off'
+  }
+  if (key === 'BrightnessValue' && number !== undefined) { return `${decimal(number)} EV` }
+  if (key === 'MaxApertureValue' && number !== undefined) { return `f/${decimal(2 ** (number / 2), 1)}` }
   if (key === 'ColorSpace') { return colorSpaces.get(value) ?? value }
   if (key === 'Flash') {
     if (number !== undefined) { return (number & 1) === 1 ? 'Fired' : 'Off' }
