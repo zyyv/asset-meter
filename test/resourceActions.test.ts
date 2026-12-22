@@ -21,11 +21,19 @@ it('waits for explicit confirmation before deleting the exact file and refreshin
   assert.ok((prompt[1] as vscode.MessageOptions).detail?.includes(logo.fsPath))
   confirm({ title: 'Delete' })
   assert.equal(await pending, true)
-  assert.deepEqual(vi.mocked(vscode.workspace.fs.delete).mock.calls[0], [logo, { recursive: false, useTrash: true }])
-  assert.deepEqual(refreshed.mock.calls, [[logo]])
+  assert.deepEqual(vi.mocked(vscode.workspace.fs.delete).mock.calls[0], [
+    logo,
+    { recursive: false, useTrash: true },
+  ])
+  assert.deepEqual(refreshed.mock.calls, [
+    [logo],
+  ])
 })
 
-it.each([undefined, { title: 'Cancel' }])('does not delete or refresh after cancelling the confirmation (%j)', async (answer) => {
+it.each([
+  undefined,
+  { title: 'Cancel' },
+])('does not delete or refresh after cancelling the confirmation (%j)', async (answer) => {
   const refreshed = vi.fn()
   vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce(answer)
   assert.equal(await deleteResource(logo, refreshed), false)
@@ -37,7 +45,10 @@ it('warns about folder contents and requests recursive deletion only after confi
   vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce({ title: 'Delete' })
   assert.equal(await deleteResource(assets, vi.fn()), true)
   assert.match(vi.mocked(vscode.window.showWarningMessage).mock.calls[0]![1]!.detail!, /all files and folders/)
-  assert.deepEqual(vi.mocked(vscode.workspace.fs.delete).mock.calls[0], [assets, { recursive: true, useTrash: true }])
+  assert.deepEqual(vi.mocked(vscode.workspace.fs.delete).mock.calls[0], [
+    assets,
+    { recursive: true, useTrash: true },
+  ])
 })
 
 it('does not allow deleting workspace roots or a missing resource argument', async () => {

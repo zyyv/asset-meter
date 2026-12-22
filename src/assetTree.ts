@@ -58,7 +58,11 @@ export class AssetTreeProvider implements vscode.TreeDataProvider<AssetTreeNode>
 
   async getChildren(element?: AssetTreeNode): Promise<AssetTreeNode[]> {
     if (this.disposed) { return [] }
-    if (element) { return element.isDirectory ? this.children(element.uri) : [] }
+    if (element) {
+      return element.isDirectory
+        ? this.children(element.uri)
+        : []
+    }
     const folders = vscode.workspace.workspaceFolders ?? []
     const roots = await Promise.all(folders.map(async (folder) => {
       const settings = this.service.settings(folder.uri)
@@ -68,7 +72,15 @@ export class AssetTreeProvider implements vscode.TreeDataProvider<AssetTreeNode>
     }))
     if (folders.length === 1) { return roots[0]?.children ?? [] }
     return roots.flatMap(root => root && (root.children.length || this.service.matches(root.folder.uri))
-      ? [{ uri: root.folder.uri, name: root.folder.name, isDirectory: true, hasChildren: root.children.length > 0, workspaceRoot: true }]
+      ? [
+          {
+            uri: root.folder.uri,
+            name: root.folder.name,
+            isDirectory: true,
+            hasChildren: root.children.length > 0,
+            workspaceRoot: true,
+          },
+        ]
       : [])
   }
 
@@ -91,17 +103,29 @@ export class AssetTreeProvider implements vscode.TreeDataProvider<AssetTreeNode>
           ? 'assetMeter.image'
           : canCopyImage(element.uri.path)
             ? 'assetMeter.copyableImage'
-            : isPreviewImage(element.uri.path) ? 'assetMeter.previewImage' : 'assetMeter.file'
+            : isPreviewImage(element.uri.path)
+              ? 'assetMeter.previewImage'
+              : 'assetMeter.file'
     if (!element.isDirectory) {
-      item.command = { command: 'assetMeter.openFile', title: 'Open File', arguments: [element.uri] }
+      item.command = {
+        command: 'assetMeter.openFile',
+        title: 'Open File',
+        arguments: [element.uri],
+      }
     }
     try {
       const metrics = await this.service.measure(element.uri)
       const settings = this.service.settings(element.uri)
       const metadata = this.metadata?.peek(element.uri)
-      const description = `${hasMetadata(metadata) ? 'ⓘ · ' : ''}${inlineLabel(metrics, settings)}`
-      const severity = settings.colorize ? sizeSeverity(metrics.bytes, metrics.isDirectory, settings) : 'normal'
-      item.description = this.nativePatchActive ? nativeSizeLabel(description, severity) : description
+      const description = `${hasMetadata(metadata)
+        ? 'ⓘ · '
+        : ''}${inlineLabel(metrics, settings)}`
+      const severity = settings.colorize
+        ? sizeSeverity(metrics.bytes, metrics.isDirectory, settings)
+        : 'normal'
+      item.description = this.nativePatchActive
+        ? nativeSizeLabel(description, severity)
+        : description
       const details = `Path: ${element.uri.path}\n${describeMetrics(metrics, settings)}`
       item.tooltip = details
       if (!element.isDirectory && isPreviewImage(element.uri.path)) {
@@ -112,7 +136,9 @@ export class AssetTreeProvider implements vscode.TreeDataProvider<AssetTreeNode>
           : imageHoverMarkdown(element.uri, metrics, settings, metadata)
         if (this.metadata && !metadata) { void this.metadata.get(element.uri) }
       }
-      item.accessibilityInformation = { label: `${element.name}, ${hasMetadata(metadata) ? 'metadata available, ' : ''}${inlineLabel(metrics, settings)}` }
+      item.accessibilityInformation = { label: `${element.name}, ${hasMetadata(metadata)
+        ? 'metadata available, '
+        : ''}${inlineLabel(metrics, settings)}` }
     }
     catch (error) {
       if (!(error instanceof ScanCancelled)) { this.log.warn(`Asset tree measurement failed: ${element.uri.toString()}`, error) }
@@ -137,7 +163,10 @@ export class AssetTreeProvider implements vscode.TreeDataProvider<AssetTreeNode>
     const key = uri.toString()
     let entry = this.directories.get(key)
     if (!entry) {
-      const created: DirectoryEntry = { valid: true, result: Promise.resolve([]) }
+      const created: DirectoryEntry = {
+        valid: true,
+        result: Promise.resolve([]),
+      }
       created.result = this.readChildren(uri, created).catch((error: unknown) => {
         if (this.directories.get(key) === created) { this.directories.delete(key) }
         if (!(error instanceof ScanCancelled)) { this.log.warn(`Asset tree directory read failed: ${key}`, error) }
@@ -163,10 +192,17 @@ export class AssetTreeProvider implements vscode.TreeDataProvider<AssetTreeNode>
       const isDirectory = (type & vscode.FileType.Directory) !== 0
       if (!isDirectory && (type & vscode.FileType.File) === 0) { return undefined }
       const matched = this.service.matches(child)
-      const descendants = isDirectory ? await this.children(child) : []
+      const descendants = isDirectory
+        ? await this.children(child)
+        : []
       check()
       if (!matched && !descendants.length) { return undefined }
-      return { uri: child, name, isDirectory, hasChildren: descendants.length > 0 }
+      return {
+        uri: child,
+        name,
+        isDirectory,
+        hasChildren: descendants.length > 0,
+      }
     }))
     check()
     return nodes.filter((node): node is AssetTreeNode => node !== undefined)

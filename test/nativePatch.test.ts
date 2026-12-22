@@ -25,23 +25,31 @@ it('colors only encoded Asset Meter size spans and leaves metadata indicators an
     },
     replaceChildren: (...nodes: typeof children) => { children.splice(0, children.length, ...nodes) },
   }
-  setLabel.call({ descriptionNode: { element } }, {})
+  setLabel.call({
+    descriptionNode: { element },
+  }, {})
   assert.equal(children.map(node => node.textContent).join(''), 'ⓘ · 6.3 MB')
   assert.equal(children[0]!.textContent, 'ⓘ · ')
   assert.equal(children[0]!.style, undefined)
   assert.equal(children[1]!.style!.color, 'var(--vscode-assetMeter-sizeCritical)')
   element.textContent = '\u2063\u2060\u2060\u20603 files · 1.5 MiB\u2063'
-  setLabel.call({ descriptionNode: { element } }, {})
+  setLabel.call({
+    descriptionNode: { element },
+  }, {})
   assert.equal(children.map(node => node.textContent).join(''), '3 files · 1.5 MiB')
   assert.equal(children[0]!.textContent, '3 files · ')
   assert.equal(children[1]!.style!.color, 'var(--vscode-assetMeter-sizeLarge)')
   const previous = children[1]
   element.closest = () => false
-  setLabel.call({ descriptionNode: { element } }, {})
+  setLabel.call({
+    descriptionNode: { element },
+  }, {})
   assert.equal(children[1], previous, 'other views are not modified')
   element.closest = () => true
   element.textContent = '\u2063\u2060";color:red;\u2063'
-  setLabel.call({ descriptionNode: { element } }, {})
+  setLabel.call({
+    descriptionNode: { element },
+  }, {})
   assert.equal(children[1], previous, 'non-numeric descriptions cannot inject styles')
 })
 
@@ -69,7 +77,10 @@ it('renderer scopes sizes to Explorer, keeps counts neutral, and preserves ordin
   const source = patchWorkbench(renderer)
   assert.doesNotThrow(() => new Script(source))
   const emitted: [string, string][] = []
-  const context: Record<string, unknown> = { emit: (selector: string, content: string) => emitted.push([selector, content]), color: () => 'red' }
+  const context: Record<string, unknown> = {
+    emit: (selector: string, content: string) => emitted.push([selector, content]),
+    color: () => 'red',
+  }
   runInNewContext(source, context)
   const one = context.one as (letter: string, color: string) => void
   const many = context.many as (letters: string[], color: string) => void
@@ -113,7 +124,10 @@ it('supports VS Code 1.151 cached badge text and rejects unrelated properties', 
 
 it('hover labels reveal counts and sizes only on the hovered Explorer row and preserve other badges', () => {
   const emitted: [string, string][] = []
-  const context: Record<string, unknown> = { emit: (selector: string, content: string) => emitted.push([selector, content]), color: () => 'red' }
+  const context: Record<string, unknown> = {
+    emit: (selector: string, content: string) => emitted.push([selector, content]),
+    color: () => 'red',
+  }
   runInNewContext(patchWorkbench(renderer), context)
   const one = context.one as (letter: string, color: string) => void
   const many = context.many as (letters: string[], color: string) => void
@@ -133,9 +147,17 @@ it('hover labels reveal counts and sizes only on the hovered Explorer row and pr
   assert.equal(emitted.length, 5, 'Files do not emit a count label')
 })
 
-it.each(['3 files · 603 B', '1 file · 240 B', '0 files · 0 B', '24 files · ≥ 1.5 MiB'])('split Explorer labels preserve the exact spacing of "%s"', (label) => {
+it.each([
+  '3 files · 603 B',
+  '1 file · 240 B',
+  '0 files · 0 B',
+  '24 files · ≥ 1.5 MiB',
+])('split Explorer labels preserve the exact spacing of "%s"', (label) => {
   const emitted: [string, string][] = []
-  const context: Record<string, unknown> = { emit: (selector: string, content: string) => emitted.push([selector, content]), color: () => 'red' }
+  const context: Record<string, unknown> = {
+    emit: (selector: string, content: string) => emitted.push([selector, content]),
+    color: () => 'red',
+  }
   runInNewContext(patchWorkbench(renderer), context)
   const one = context.one as (letter: string, color: string) => void
   one.call({ itemBadgeClassName: 'example' }, `\u2063\u2060${label}\u2063`, 'red')
@@ -149,7 +171,10 @@ it.each(['3 files · 603 B', '1 file · 240 B', '0 files · 0 B', '24 files · �
 
 it('standalone file sizes keep their gap from the filename without adding a separator', () => {
   const emitted: [string, string][] = []
-  const context: Record<string, unknown> = { emit: (selector: string, content: string) => emitted.push([selector, content]), color: () => 'red' }
+  const context: Record<string, unknown> = {
+    emit: (selector: string, content: string) => emitted.push([selector, content]),
+    color: () => 'red',
+  }
   runInNewContext(patchWorkbench(renderer), context)
   const one = context.one as (letter: string, color: string) => void
   one.call({ itemBadgeClassName: 'example' }, '\u2063\u2060603 B\u2063', 'red')

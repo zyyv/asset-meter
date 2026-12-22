@@ -57,14 +57,33 @@ try {
     'window.restoreWindows': 'none',
     'security.workspace.trust.enabled': false,
   }))
-  child = spawn(executable, [workspace, '--user-data-dir', profile, '--extensions-dir', path.join(temporary, 'extensions'), `--extensionDevelopmentPath=${root}`, '--disable-extensions', '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--disable-updates', '--no-sandbox', `--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1'], { stdio: ['ignore', 'pipe', 'pipe'] })
+  child = spawn(executable, [
+    workspace,
+    '--user-data-dir',
+    profile,
+    '--extensions-dir',
+    path.join(temporary, 'extensions'),
+    `--extensionDevelopmentPath=${root}`,
+    '--disable-extensions',
+    '--disable-workspace-trust',
+    '--skip-welcome',
+    '--skip-release-notes',
+    '--disable-updates',
+    '--no-sandbox',
+    `--remote-debugging-port=${port}`,
+    '--remote-debugging-address=127.0.0.1',
+  ], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   const capture = (data) => { log = (log + data.toString()).slice(-20_000) }
   child.stdout.on('data', capture); child.stderr.on('data', capture)
   child.on('error', (error) => { log += error.message })
   await waitFor(async () => (await fetch(`http://127.0.0.1:${port}/json/version`)).ok)
   browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
   const page = await waitFor(async () => browser.contexts()[0]?.pages().find(candidate => /workbench.*html/.test(candidate.url())))
-  const prefix = process.platform === 'darwin' ? 'Meta' : 'Control'
+  const prefix = process.platform === 'darwin'
+    ? 'Meta'
+    : 'Control'
   await page.keyboard.press(`${prefix}+Shift+E`)
   const asset = page.locator('.explorer-folders-view .explorer-item').filter({ hasText: /^assets$/ }).first()
   await asset.waitFor({ state: 'visible', timeout: 30_000 })
@@ -101,7 +120,9 @@ try {
   })
   assert.equal(overflowing, false)
   await mkdir(path.join(root, 'artifacts'), { recursive: true })
-  await page.locator('.part.sidebar').screenshot({ path: path.join(root, 'artifacts/native-explorer-preview.png') })
+  await page.locator('.part.sidebar').screenshot({
+    path: path.join(root, 'artifacts/native-explorer-preview.png'),
+  })
 
   await writeFile(settingsFile, JSON.stringify({ ...settings, 'assetMeter.displayMode': 'hover' }))
   await page.mouse.move(0, 0)
@@ -120,11 +141,18 @@ try {
     probe.remove()
     const container = element.querySelector('.monaco-icon-label-container')
     const name = element.querySelector('.label-name')
-    return { countColor: getComputedStyle(container, '::after').color, nameColor: getComputedStyle(name).color, expected, trailing: container.getBoundingClientRect().right > name.getBoundingClientRect().right }
+    return {
+      countColor: getComputedStyle(container, '::after').color,
+      nameColor: getComputedStyle(name).color,
+      expected,
+      trailing: container.getBoundingClientRect().right > name.getBoundingClientRect().right,
+    }
   })
   assert.ok([alignment.expected, alignment.nameColor].includes(alignment.countColor), 'Hovered folder count keeps the neutral or selection color')
   assert.equal(alignment.trailing, true, 'Hovered folder metrics appear to the right of its name')
-  await page.locator('.part.sidebar').screenshot({ path: path.join(root, 'artifacts/native-explorer-hover-preview.png') })
+  await page.locator('.part.sidebar').screenshot({
+    path: path.join(root, 'artifacts/native-explorer-hover-preview.png'),
+  })
   await hero.locator('.label-name').hover()
   await waitFor(() => hero.evaluate(element => getComputedStyle(element, '::after').content.includes('6.3 MB')))
   assert.equal(await asset.evaluate(element => getComputedStyle(element, '::after').content.includes('7.9 MB')), false, 'Previous row hides on mouse leave')
@@ -143,7 +171,10 @@ finally {
   if (browser) { await browser.close() }
   if (child && child.exitCode === null) {
     child.kill('SIGTERM')
-    await Promise.race([new Promise(resolve => child.once('exit', resolve)), delay(3000)])
+    await Promise.race([
+      new Promise(resolve => child.once('exit', resolve)),
+      delay(3000),
+    ])
   }
   await rm(temporary, { recursive: true, force: true })
 }

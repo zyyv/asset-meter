@@ -31,7 +31,9 @@ export async function createVscodeMock() {
     get fsPath() { return this.path }
     get query() { return decodeURIComponent(this.url.search.slice(1)) }
     with(change: { scheme?: string }) {
-      return Uri.parse(change.scheme ? this.toString().replace(/^[^:]+:/, `${change.scheme}:`) : this.toString())
+      return Uri.parse(change.scheme
+        ? this.toString().replace(/^[^:]+:/, `${change.scheme}:`)
+        : this.toString())
     }
 
     toString() { return this.url.toString() }
@@ -40,7 +42,9 @@ export async function createVscodeMock() {
     private readonly listeners = new Set<(value: T) => void>()
     readonly event = (listener: (value: T) => void) => {
       this.listeners.add(listener)
-      return { dispose: () => this.listeners.delete(listener) }
+      return {
+        dispose: () => this.listeners.delete(listener),
+      }
     }
 
     fire(value: T) { for (const listener of this.listeners) { listener(value) } }
@@ -62,7 +66,10 @@ export async function createVscodeMock() {
       constructor(public label: string, public collapsibleState: number) {}
     },
     TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 },
-    ThemeIcon: { File: { id: 'file' }, Folder: { id: 'folder' } },
+    ThemeIcon: {
+      File: { id: 'file' },
+      Folder: { id: 'folder' },
+    },
     FileType: { File: 1, Directory: 2, SymbolicLink: 64 },
     window: {
       showWarningMessage: vi.fn(),
@@ -71,16 +78,28 @@ export async function createVscodeMock() {
     },
     workspace: {
       get workspaceFolders() {
-        return (state.workspaceRoots ?? [state.workspaceRoot]).map((root, index) => ({ uri: Uri.parse(root), name: posix.basename(Uri.parse(root).path), index }))
+        return (state.workspaceRoots ?? [state.workspaceRoot]).map((root, index) => ({
+          uri: Uri.parse(root),
+          name: posix.basename(Uri.parse(root).path),
+          index,
+        }))
       },
       getWorkspaceFolder: (uri: Uri) => {
         const root = (state.workspaceRoots ?? [state.workspaceRoot]).map(key => Uri.parse(key)).sort((a, b) => b.path.length - a.path.length).find(root => uri.toString() === root.toString() || uri.toString().startsWith(`${root}/`))
-        return root ? { uri: root } : undefined
+        return root
+          ? { uri: root }
+          : undefined
       },
-      getConfiguration: vi.fn(() => ({ get: (key: string, fallback: unknown) => state.config[key] ?? fallback })),
+      getConfiguration: vi.fn(() => ({
+        get: (key: string, fallback: unknown) => state.config[key] ?? fallback,
+      })),
       textDocuments: [],
-      registerTextDocumentContentProvider: vi.fn(() => ({ dispose() {} })),
-      registerFileSystemProvider: vi.fn(() => ({ dispose() {} })),
+      registerTextDocumentContentProvider: vi.fn(() => ({
+        dispose() {},
+      })),
+      registerFileSystemProvider: vi.fn(() => ({
+        dispose() {},
+      })),
       fs: {
         delete: vi.fn(async () => {}),
         readFile: vi.fn(async () => new Uint8Array([1, 2, 3])),
@@ -94,7 +113,10 @@ export async function createVscodeMock() {
           await state.beforeRead?.(uri.toString())
           return [...state.entries]
             .filter(([key]) => key !== uri.toString() && key.startsWith(`${uri.toString().replace(/\/$/, '')}/`) && posix.dirname(Uri.parse(key).path) === uri.path)
-            .map(([key, stat]) => [posix.basename(Uri.parse(key).path), stat.type])
+            .map(([key, stat]) => [
+              posix.basename(Uri.parse(key).path),
+              stat.type,
+            ])
         }),
       },
     },
@@ -103,7 +125,11 @@ export async function createVscodeMock() {
 
 export function workspaceUris(vscode: typeof import('vscode')) {
   const assets = vscode.Uri.parse('file:///workspace/assets')
-  return { assets, logo: vscode.Uri.joinPath(assets, 'logo.png'), token: { isCancellationRequested: false } as import('vscode').CancellationToken }
+  return {
+    assets,
+    logo: vscode.Uri.joinPath(assets, 'logo.png'),
+    token: { isCancellationRequested: false } as import('vscode').CancellationToken,
+  }
 }
 
 export function resetWorkspace(vscode: typeof import('vscode')): void {
@@ -114,7 +140,10 @@ export function resetWorkspace(vscode: typeof import('vscode')): void {
   state.beforeRead = undefined
   state.workspaceRoots = undefined
   state.workspaceRoot = 'file:///workspace'
-  state.config = { include: ['**/*.png', '**/assets'], exclude: ['**/node_modules/**'] }
+  state.config = {
+    include: ['**/*.png', '**/assets'],
+    exclude: ['**/node_modules/**'],
+  }
   state.entries.clear()
   state.entries.set(assets.toString(), { type: vscode.FileType.Directory, size: 0 })
   state.entries.set(logo.toString(), { type: vscode.FileType.File, size: 10 })

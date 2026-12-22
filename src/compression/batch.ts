@@ -30,7 +30,9 @@ export class BatchImageCompression implements vscode.Disposable {
     try { await this.selectAndRun(resources) }
     catch (error) {
       this.log.error('Could not start batch compression.', error)
-      void vscode.window.showErrorMessage(`Asset Meter compression failed: ${error instanceof Error ? error.message : String(error)}`)
+      void vscode.window.showErrorMessage(`Asset Meter compression failed: ${error instanceof Error
+        ? error.message
+        : String(error)}`)
     }
   }
 
@@ -41,10 +43,17 @@ export class BatchImageCompression implements vscode.Disposable {
       : await vscode.window.showOpenDialog({
           title: 'Compress / Convert Images',
           canSelectMany: true,
-          filters: { Images: ['jpg', 'jpeg', 'jpe', 'png', 'webp'] },
+          filters: {
+            Images: ['jpg', 'jpeg', 'jpe', 'png', 'webp'],
+          },
         })
     if (!selected?.length || this.disposed) { return }
-    const supported = [...new Map(selected.filter(uri => imageFormat(uri.path)).map(uri => [uri.toString(), uri])).values()]
+    const supported = [
+      ...new Map(selected.filter(uri => imageFormat(uri.path)).map(uri => [
+        uri.toString(),
+        uri,
+      ])).values(),
+    ]
     const unsupported = selected.length - supported.length
     if (unsupported) { this.log.info(`Batch selection: ignored ${unsupported} unsupported or duplicate resources.`) }
     if (!supported.length) {
@@ -58,7 +67,9 @@ export class BatchImageCompression implements vscode.Disposable {
     ], { title: `Compress ${supported.length} image(s): output format`, placeHolder: 'Results are saved as new copies beside the originals; existing files are kept.' })
     if (!output || this.disposed) { return }
     const preferred = vscode.workspace.getConfiguration('assetMeter.compression', supported[0]).get('plugin', 'jsquash')
-    const formats = [...new Set(supported.map(uri => imageFormat(uri.path)!))]
+    const formats = [
+      ...new Set(supported.map(uri => imageFormat(uri.path)!)),
+    ]
     const plugins = this.executor.plugins.forFormat(formats[0]!, output.format ?? formats[0])
       .filter(plugin => formats.every(format => this.executor.plugins.forFormat(format, output.format ?? format).includes(plugin)))
       .sort((a, b) => Number(b.id === preferred) - Number(a.id === preferred))
@@ -74,7 +85,9 @@ export class BatchImageCompression implements vscode.Disposable {
         title: 'Compression quality',
         value: String(boundedSetting(settings.get('quality', 75), 75, 100)),
         prompt: 'JPEG / WebP quality: 1–100. Higher values preserve more detail and usually produce larger files. PNG stays lossless.',
-        validateInput: value => parseQuality(value) === undefined ? 'Enter a whole number from 1 to 100.' : undefined,
+        validateInput: value => parseQuality(value) === undefined
+          ? 'Enter a whole number from 1 to 100.'
+          : undefined,
       })
       if (input === undefined || this.disposed) { return }
       quality = parseQuality(input)
@@ -106,7 +119,12 @@ export class BatchImageCompression implements vscode.Disposable {
       validateImage(original, format)
       const settings = vscode.workspace.getConfiguration('assetMeter.compression', uri)
       const quality = options.quality ?? boundedSetting(settings.get('quality', 75), 75, 100)
-      const result = await this.executor.encode(options.pluginId, { bytes: original, format, outputFormat: targetFormat, quality }, {
+      const result = await this.executor.encode(options.pluginId, {
+        bytes: original,
+        format,
+        outputFormat: targetFormat,
+        quality,
+      }, {
         distDirectory: vscode.Uri.joinPath(this.context.extensionUri, 'dist').fsPath,
         getSetting: (key, fallback) => settings.get(key, fallback),
       }, signal)
@@ -137,7 +155,10 @@ export class BatchImageCompression implements vscode.Disposable {
         const cancellation = token.onCancellationRequested(() => controller.abort())
         if (token.isCancellationRequested) { controller.abort() }
         const message = () => `${completed}/${uris.length} · ${saved} saved · ${skipped} skipped · ${failed} failed`
-        progress.report({ increment: 0, message: message() })
+        progress.report({
+          increment: 0,
+          message: message(),
+        })
         try {
           for (let offset = 0; offset < uris.length && !controller.signal.aborted; offset += batchSize) {
             const batch = Math.floor(offset / batchSize) + 1
@@ -151,11 +172,16 @@ export class BatchImageCompression implements vscode.Disposable {
               catch (error) {
                 if (controller.signal.aborted || this.disposed) { return }
                 failed++
-                this.log.error(`${prefix} Failed ${uri.toString()}: ${error instanceof Error ? error.message : String(error)}`)
+                this.log.error(`${prefix} Failed ${uri.toString()}: ${error instanceof Error
+                  ? error.message
+                  : String(error)}`)
               }
               if (!controller.signal.aborted) {
                 completed++
-                progress.report({ increment: 100 / uris.length, message: message() })
+                progress.report({
+                  increment: 100 / uris.length,
+                  message: message(),
+                })
               }
             }))
           }
@@ -163,7 +189,9 @@ export class BatchImageCompression implements vscode.Disposable {
         finally { cancellation.dispose() }
       })
       const cancelled = controller.signal.aborted
-      const summary = `${cancelled ? 'Cancelled' : 'Finished'}: ${saved} saved, ${skipped} skipped, ${failed} failed, ${uris.length - saved - skipped - failed} remaining. ${savedBytes >= 0 ? 'Reduced by' : 'Increased by'} ${formatSize(Math.abs(savedBytes), 'decimal', 1)}.`
+      const summary = `${cancelled ? 'Cancelled' : 'Finished'}: ${saved} saved, ${skipped} skipped, ${failed} failed, ${uris.length - saved - skipped - failed} remaining. ${savedBytes >= 0
+        ? 'Reduced by'
+        : 'Increased by'} ${formatSize(Math.abs(savedBytes), 'decimal', 1)}.`
       this.log.info(`${prefix} ${summary} Elapsed ${Date.now() - started} ms.`)
       if (!this.disposed) {
         const notify = failed ? vscode.window.showWarningMessage : vscode.window.showInformationMessage

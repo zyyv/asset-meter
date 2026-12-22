@@ -5,15 +5,25 @@ import { ImageClipboard } from '../src/imageClipboard'
 import { assetResources, registerResourceActions } from '../src/resourceActions'
 
 vi.mock('vscode', () => ({
-  Disposable: { from: (...subscriptions: vscode.Disposable[]) => ({ dispose: () => subscriptions.forEach(subscription => subscription.dispose()) }) },
+  Disposable: {
+    from: (...subscriptions: vscode.Disposable[]) => ({
+      dispose: () => subscriptions.forEach(subscription => subscription.dispose()),
+    }),
+  },
   workspace: {
     asRelativePath: vi.fn((uri: vscode.Uri) => uri.path.replace(/^\/workspace\//, '')),
   },
   commands: {
     executeCommand: vi.fn().mockResolvedValue(undefined),
-    registerCommand: vi.fn(() => ({ dispose: vi.fn() })),
+    registerCommand: vi.fn(() => ({
+      dispose: vi.fn(),
+    })),
   },
-  env: { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } },
+  env: {
+    clipboard: {
+      writeText: vi.fn().mockResolvedValue(undefined),
+    },
+  },
   window: {
     showInformationMessage: vi.fn().mockResolvedValue(undefined),
     showErrorMessage: vi.fn().mockResolvedValue(undefined),
@@ -21,7 +31,11 @@ vi.mock('vscode', () => ({
 }))
 
 function file(path = '/workspace/assets/hero image.png'): vscode.Uri {
-  return { path, fsPath: path, toString: () => `file://${path}` } as vscode.Uri
+  return {
+    path,
+    fsPath: path,
+    toString: () => `file://${path}`,
+  } as vscode.Uri
 }
 
 beforeEach(() => { vi.clearAllMocks() })
@@ -141,7 +155,10 @@ it.each(['copyRelativePath', 'copyAbsolutePath', 'copyImage'] as const)('passes 
   const uri = file()
   callback({ uri })
   callback(uri)
-  expect(copy.mock.calls).toEqual([[uri], [uri]])
+  expect(copy.mock.calls).toEqual([
+    [uri],
+    [uri],
+  ])
   expect(vscode.commands.executeCommand).not.toHaveBeenCalled()
   subscription.dispose()
 })
@@ -150,7 +167,11 @@ it('resolves multi-selection without duplicates and uses only an unselected righ
   const first = file('/workspace/assets/first.png')
   const second = file('/workspace/assets/second.jpg')
   const outside = file('/workspace/assets/other.webp')
-  expect(assetResources({ uri: first }, [{ uri: first }, second, first])).toEqual([first, second])
+  expect(assetResources({ uri: first }, [
+    { uri: first },
+    second,
+    first,
+  ])).toEqual([first, second])
   expect(assetResources(outside, [first, second])).toEqual([outside])
   expect(assetResources()).toEqual([])
 })
@@ -171,10 +192,25 @@ it('routes tree nodes and Explorer URI multi-selection to batch compression', ()
   const command = (id: string) => vi.mocked(vscode.commands.registerCommand).mock.calls.find(([name]) => name === id)![1]
   const first = file('/workspace/assets/first.png')
   const second = file('/workspace/assets/second.jpg')
-  command('assetMeter.compressImage')({ uri: first }, [{ uri: first }, { uri: second }])
+  command('assetMeter.compressImage')({ uri: first }, [
+    { uri: first },
+    { uri: second },
+  ])
   command('assetMeter.compressImage')(first, [first, second])
-  command('assetMeter.compressImages')({ uri: first }, [{ uri: first }])
-  expect(compressImages.mock.calls).toEqual([[[first, second]], [[first, second]], [[first]]])
+  command('assetMeter.compressImages')({ uri: first }, [
+    { uri: first },
+  ])
+  expect(compressImages.mock.calls).toEqual([
+    [
+      [first, second],
+    ],
+    [
+      [first, second],
+    ],
+    [
+      [first],
+    ],
+  ])
   expect(compressImage).not.toHaveBeenCalled()
   command('assetMeter.compressImage')(first)
   expect(compressImage).toHaveBeenCalledExactlyOnceWith(first)

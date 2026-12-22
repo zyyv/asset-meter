@@ -24,13 +24,36 @@ try {
     'window.restoreWindows': 'none',
     'extensions.autoUpdate': false,
   }))
-  await build({ entryPoints: [path.join(root, 'test/integration.ts')], outfile: path.join(root, 'dist/integration.js'), bundle: true, platform: 'node', format: 'cjs', external: ['vscode'] })
+  await build({
+    entryPoints: [
+      path.join(root, 'test/integration.ts'),
+    ],
+    outfile: path.join(root, 'dist/integration.js'),
+    bundle: true,
+    platform: 'node',
+    format: 'cjs',
+    external: ['vscode'],
+  })
   await runTests({
     version: '1.90.2',
     extensionDevelopmentPath: root,
     extensionTestsPath: path.join(root, 'dist/integration.js'),
-    ...(process.env.VSCODE_EXECUTABLE_PATH ? { vscodeExecutablePath: process.env.VSCODE_EXECUTABLE_PATH } : {}),
-    launchArgs: [fixture, '--user-data-dir', path.join(temporary, 'profile'), '--extensions-dir', path.join(temporary, 'extensions'), '--disable-extensions', '--skip-welcome', '--skip-release-notes', '--disable-workspace-trust', '--disable-updates', '--no-sandbox'],
+    ...(process.env.VSCODE_EXECUTABLE_PATH
+      ? { vscodeExecutablePath: process.env.VSCODE_EXECUTABLE_PATH }
+      : {}),
+    launchArgs: [
+      fixture,
+      '--user-data-dir',
+      path.join(temporary, 'profile'),
+      '--extensions-dir',
+      path.join(temporary, 'extensions'),
+      '--disable-extensions',
+      '--skip-welcome',
+      '--skip-release-notes',
+      '--disable-workspace-trust',
+      '--disable-updates',
+      '--no-sandbox',
+    ],
   })
 }
 finally { await rm(temporary, { recursive: true, force: true }) }

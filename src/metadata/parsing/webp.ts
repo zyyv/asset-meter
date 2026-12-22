@@ -22,7 +22,9 @@ export async function parseWebp({ read, size }: MetadataSource, header: Buffer):
         Object.assign(output, await parseExif(data))
       }
       else {
-        const segment = kind === 'XMP ' ? 'xmp' : 'icc'
+        const segment = kind === 'XMP '
+          ? 'xmp'
+          : 'icc'
         output[segment] = await parseSidecar(data, segment)
       }
     }

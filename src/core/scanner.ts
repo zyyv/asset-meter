@@ -106,7 +106,10 @@ export class SizeScanner {
             pending: 0,
             stat: entry.stat,
             children: entry.children,
-            dirty: new Set([...entry.dirty ?? [], `${prefix}${branch}`]),
+            dirty: new Set([
+              ...entry.dirty ?? [],
+              `${prefix}${branch}`,
+            ]),
           })
         }
         else { this.cache.delete(key) }
@@ -128,8 +131,20 @@ export class SizeScanner {
   private async scan(key: string, entry: Entry): Promise<Metrics> {
     const stat = await this.readStat(key, entry)
     this.check(entry)
-    if ((stat.type & FileKind.SymbolicLink) !== 0) { return { ...emptyMetrics(), skipped: 1 } }
-    if ((stat.type & FileKind.Directory) === 0) { return { ...emptyMetrics(), bytes: stat.size, files: 1, directFiles: 1 } }
+    if ((stat.type & FileKind.SymbolicLink) !== 0) {
+      return {
+        ...emptyMetrics(),
+        skipped: 1,
+      }
+    }
+    if ((stat.type & FileKind.Directory) === 0) {
+      return {
+        ...emptyMetrics(),
+        bytes: stat.size,
+        files: 1,
+        directFiles: 1,
+      }
+    }
 
     const children = new Map(entry.children)
     let pending: [string, number | undefined][]
@@ -139,11 +154,17 @@ export class SizeScanner {
     else {
       try {
         const listing = await this.limiter.run(async () => { this.check(entry); return this.fs.readDirectory(key) })
-        pending = listing.map(([name, type]) => [this.fs.join(key, name), type])
+        pending = listing.map(([name, type]) => [
+          this.fs.join(key, name),
+          type,
+        ])
       }
       catch (error) {
         if (error instanceof ScanCancelled) { throw error }
-        return { ...emptyMetrics(true), errors: 1 }
+        return {
+          ...emptyMetrics(true),
+          errors: 1,
+        }
       }
     }
     for (let offset = 0; offset < pending.length; offset += 64) {
@@ -151,7 +172,10 @@ export class SizeScanner {
       await Promise.all(pending.slice(offset, offset + 64).map(async ([child, type]) => {
         if (this.isExcluded(child)) { children.delete(child); return }
         if (type !== undefined && (type & FileKind.SymbolicLink) !== 0) {
-          children.set(child, { ...emptyMetrics(), skipped: 1 })
+          children.set(child, {
+            ...emptyMetrics(),
+            skipped: 1,
+          })
           return
         }
         try {
@@ -161,8 +185,13 @@ export class SizeScanner {
           if (error instanceof ScanCancelled) { throw error }
           if (isMissing(error)) { children.delete(child) }
           else {
-            const isDirectory = type === undefined ? children.get(child)?.isDirectory : (type & FileKind.Directory) !== 0
-            children.set(child, { ...emptyMetrics(isDirectory), errors: 1 })
+            const isDirectory = type === undefined
+              ? children.get(child)?.isDirectory
+              : (type & FileKind.Directory) !== 0
+            children.set(child, {
+              ...emptyMetrics(isDirectory),
+              errors: 1,
+            })
           }
         }
       }))
@@ -184,7 +213,15 @@ export class SizeScanner {
 }
 
 function emptyMetrics(isDirectory = false): Metrics {
-  return { bytes: 0, files: 0, directFiles: 0, directories: 0, skipped: 0, errors: 0, isDirectory }
+  return {
+    bytes: 0,
+    files: 0,
+    directFiles: 0,
+    directories: 0,
+    skipped: 0,
+    errors: 0,
+    isDirectory,
+  }
 }
 
 function childPrefix(key: string): string { return `${key.replace(/\/$/, '')}/` }
@@ -192,10 +229,16 @@ function childPrefix(key: string): string { return `${key.replace(/\/$/, '')}/` 
 function within(key: string, parent: string): boolean { return key === parent || key.startsWith(childPrefix(parent)) }
 
 function roots(keys: readonly string[]): string[] {
-  const sorted = [...new Set(keys)].sort((left, right) => {
+  const sorted = [
+    ...new Set(keys),
+  ].sort((left, right) => {
     const a = childPrefix(left)
     const b = childPrefix(right)
-    return a < b ? -1 : a > b ? 1 : 0
+    return a < b
+      ? -1
+      : a > b
+        ? 1
+        : 0
   })
   const result: string[] = []
   for (const key of sorted) {

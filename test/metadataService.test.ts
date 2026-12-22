@@ -15,7 +15,10 @@ beforeEach(() => resetWorkspace(vscode))
 
 it('does not parse remote data that grows beyond its limit after stat', async () => {
   const service = new SizeService()
-  const reader = { parse: vi.fn(async () => normalizeMetadata(undefined)), dispose() {} }
+  const reader = {
+    parse: vi.fn(async () => normalizeMetadata(undefined)),
+    dispose() {},
+  }
   const metadata = new MetadataService(service, '', undefined, reader)
   const remote = vscode.Uri.parse('memfs://remote/growing.png')
   state.entries.set(remote.toString(), { type: 1, size: 3 })
@@ -31,7 +34,10 @@ it('does not parse remote data that grows beyond its limit after stat', async ()
 
 it('skips the worker when a remote read becomes stale before it finishes', async () => {
   const service = new SizeService()
-  const reader = { parse: vi.fn(async () => normalizeMetadata(undefined)), dispose() {} }
+  const reader = {
+    parse: vi.fn(async () => normalizeMetadata(undefined)),
+    dispose() {},
+  }
   const metadata = new MetadataService(service, '', undefined, reader)
   const remote = vscode.Uri.parse('memfs://remote/stale.png')
   state.entries.set(remote.toString(), { type: 1, size: 3 })
@@ -57,13 +63,23 @@ it('metadata never delays statistics and hover and gallery share one cached pars
   let started: () => void = () => {}
   const gate = new Promise<void>((resolve) => { release = resolve })
   const entered = new Promise<void>((resolve) => { started = resolve })
-  const result = normalizeMetadata({ exif: { Model: 'Shared camera', UserComment: '<script>alert(1)</script> [link](command:evil)' } })
-  const reader = { parse: vi.fn(async () => { started(); await gate; return result }), dispose: vi.fn() }
+  const result = normalizeMetadata({
+    exif: { Model: 'Shared camera', UserComment: '<script>alert(1)</script> [link](command:evil)' },
+  })
+  const reader = {
+    parse: vi.fn(async () => { started(); await gate; return result }),
+    dispose: vi.fn(),
+  }
   const metadata = new MetadataService(service, '', undefined, reader)
   const tree = new AssetTreeProvider(service, undefined, metadata)
   const changed = vi.fn()
   tree.onDidChangeTreeData(changed)
-  const node = { uri: logo, name: 'logo.png', isDirectory: false, hasChildren: false }
+  const node = {
+    uri: logo,
+    name: 'logo.png',
+    isDirectory: false,
+    hasChildren: false,
+  }
   try {
     const item = await tree.getTreeItem(node)
     assert.equal(item.description, '10 B', 'statistics return before the parser finishes')
@@ -100,7 +116,10 @@ it('metadata drops invalidated in-flight results and caches negative results wit
   let started: () => void = () => {}
   const gate = new Promise<void>((resolve) => { release = resolve })
   const entered = new Promise<void>((resolve) => { started = resolve })
-  const reader = { parse: vi.fn(async () => { started(); await gate; return normalizeMetadata(undefined) }), dispose() {} }
+  const reader = {
+    parse: vi.fn(async () => { started(); await gate; return normalizeMetadata(undefined) }),
+    dispose() {},
+  }
   const metadata = new MetadataService(service, '', undefined, reader)
   const changed = vi.fn()
   metadata.onDidChange(changed)
@@ -126,13 +145,20 @@ it('metadata drops invalidated in-flight results and caches negative results wit
 
 it('metadata bounds its LRU cache, handles remote bytes, and isolates read/parse failures', async () => {
   const service = new SizeService()
-  const reader = { parse: vi.fn(async () => normalizeMetadata({ exif: { Model: 'Remote' } })), dispose() {} }
+  const reader = {
+    parse: vi.fn(async () => normalizeMetadata({
+      exif: { Model: 'Remote' },
+    })),
+    dispose() {},
+  }
   const metadata = new MetadataService(service, '', undefined, reader)
   try {
     const remote = vscode.Uri.parse('memfs://remote/photo.png')
     state.entries.set(remote.toString(), { type: 1, size: 3 })
     await metadata.get(remote)
-    assert.deepEqual(reader.parse.mock.calls[0], [new Uint8Array([1, 2, 3])])
+    assert.deepEqual(reader.parse.mock.calls[0], [
+      new Uint8Array([1, 2, 3]),
+    ])
     const tooLarge = vscode.Uri.parse('memfs://remote/large.png')
     state.entries.set(tooLarge.toString(), { type: 1, size: 33 * 1024 * 1024 })
     assert.equal((await metadata.get(tooLarge))?.status, 'error')

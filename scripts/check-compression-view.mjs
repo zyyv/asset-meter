@@ -85,7 +85,22 @@ try {
     },
   }))
   // The isolated extensions directory excludes user extensions; keep built-in image previews enabled.
-  child = spawn(executable, [workspace, '--user-data-dir', profile, '--extensions-dir', path.join(temporary, 'extensions'), `--extensionDevelopmentPath=${root}`, '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--disable-updates', '--no-sandbox', `--remote-debugging-port=${port}`], { stdio: ['ignore', 'pipe', 'pipe'] })
+  child = spawn(executable, [
+    workspace,
+    '--user-data-dir',
+    profile,
+    '--extensions-dir',
+    path.join(temporary, 'extensions'),
+    `--extensionDevelopmentPath=${root}`,
+    '--disable-workspace-trust',
+    '--skip-welcome',
+    '--skip-release-notes',
+    '--disable-updates',
+    '--no-sandbox',
+    `--remote-debugging-port=${port}`,
+  ], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   const capture = (data) => { log = (log + data.toString()).slice(-15_000) }
   child.stdout.on('data', capture); child.stderr.on('data', capture)
   child.on('error', (error) => { log += error.message })
@@ -96,7 +111,9 @@ try {
   const originalPng = await readFile(path.join(workspace, 'sample.png'))
   const quickInput = () => page.locator('.quick-input-widget input').first()
   async function chooseCompression(name, plugin = 'jSquash') {
-    await page.locator('.explorer-folders-view .explorer-item').filter({ hasText: new RegExp(`^${name.replaceAll('.', '\\.')}\\b`) }).first().dblclick()
+    await page.locator('.explorer-folders-view .explorer-item').filter({
+      hasText: new RegExp(`^${name.replaceAll('.', '\\.')}\\b`),
+    }).first().dblclick()
     await page.locator('.editor-actions .action-label[aria-label*="Compress Image"]').first().waitFor({ state: 'visible' })
     await page.locator('.editor-actions .action-label[aria-label*="Compress Image"]').first().click()
     await page.getByText(plugin, { exact: true }).last().click()
@@ -168,7 +185,9 @@ try {
   assert.match(await frame.locator('body').getAttribute('class'), /actual/)
   await frame.locator('#zoom').selectOption('fit')
   await mkdir(path.join(root, 'artifacts'), { recursive: true })
-  await page.screenshot({ path: path.join(root, 'artifacts/image-compression-preview.png') })
+  await page.screenshot({
+    path: path.join(root, 'artifacts/image-compression-preview.png'),
+  })
 
   await frame.locator('#save').click()
   await page.getByText('Overwrite Original — Allow Once', { exact: true }).last().waitFor()
@@ -243,20 +262,31 @@ try {
   await discard(frame)
   console.log('Compression UI: JPEG/WebP, Always Allow persistence and explicit save after comparison passed.')
 
-  const prefix = process.platform === 'darwin' ? 'Meta' : 'Control'
+  const prefix = process.platform === 'darwin'
+    ? 'Meta'
+    : 'Control'
   await page.keyboard.press(`${prefix}+Shift+E`)
   const header = page.locator('.pane-header').filter({ hasText: /^Asset Meter$/i })
   await header.waitFor({ state: 'visible' })
   if (await header.getAttribute('aria-expanded') === 'false') { await header.click() }
   const pane = header.locator('xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " pane ")][1]')
-  const image = extension => pane.locator('.label-name').filter({ hasText: new RegExp(`^sample\\.${extension}$`) })
+  const image = extension => pane.locator('.label-name').filter({
+    hasText: new RegExp(`^sample\\.${extension}$`),
+  })
   const sources = await Promise.all(['png', 'jpg'].map(extension => readFile(path.join(workspace, `sample.${extension}`))))
   await image('png').click()
-  await image('jpg').click({ modifiers: [prefix] })
+  await image('jpg').click({
+    modifiers: [prefix],
+  })
   assert.equal(await pane.locator('.monaco-list-row.selected').count(), 2, 'Asset Meter supports multi-selection')
   await image('jpg').click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Compress / Convert Images…', exact: true }).click()
-  for (const format of ['Keep original format', 'JPEG', 'PNG', 'WebP']) {
+  for (const format of [
+    'Keep original format',
+    'JPEG',
+    'PNG',
+    'WebP',
+  ]) {
     assert.equal(await page.getByText(format, { exact: true }).last().isVisible(), true, `${format} output is offered`)
   }
   await page.getByText('WebP', { exact: true }).last().click()
@@ -275,12 +305,24 @@ try {
     const output = await readFile(path.join(workspace, name))
     assert.equal(output.toString('ascii', 8, 12), 'WEBP')
   }
-  await page.screenshot({ path: path.join(root, 'artifacts/batch-compression-result.png') })
+  await page.screenshot({
+    path: path.join(root, 'artifacts/batch-compression-result.png'),
+  })
   console.log('Compression UI: Asset Meter multi-selection, output formats, quality selection, WebP conversion, collision-safe copies and completion notification passed.')
 
   for (const [source, format, name, quality] of [
-    ['jpg', 'PNG', 'sample.compressed-2.png', undefined],
-    ['png', 'JPEG', 'sample.compressed.jpg', '60'],
+    [
+      'jpg',
+      'PNG',
+      'sample.compressed-2.png',
+      undefined,
+    ],
+    [
+      'png',
+      'JPEG',
+      'sample.compressed.jpg',
+      '60',
+    ],
   ]) {
     await image(source).click()
     await image(source).click({ button: 'right' })
@@ -306,7 +348,9 @@ try {
 catch (error) {
   if (page) {
     await mkdir(path.join(root, 'artifacts'), { recursive: true })
-    await page.screenshot({ path: path.join(root, 'artifacts/image-compression-failure.png') }).catch(() => {})
+    await page.screenshot({
+      path: path.join(root, 'artifacts/image-compression-failure.png'),
+    }).catch(() => {})
     console.error((await page.locator('body').textContent().catch(() => '')).slice(-6000))
   }
   throw error
@@ -315,7 +359,10 @@ finally {
   if (browser) { await browser.close() }
   if (child && child.exitCode === null) {
     child.kill('SIGTERM')
-    await Promise.race([new Promise(resolve => child.once('exit', resolve)), delay(3000)])
+    await Promise.race([
+      new Promise(resolve => child.once('exit', resolve)),
+      delay(3000),
+    ])
   }
   await rm(temporary, { recursive: true, force: true })
 }

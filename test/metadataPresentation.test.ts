@@ -30,8 +30,30 @@ it('translates color, flash, white balance and orientation into short readable v
 it('creates a compact photo summary, restores the recorded clock time and removes duplicate dates', () => {
   const captured = new Date(2024, 1, 15, 19, 37, 34)
   const metadata = normalizeMetadata({
-    ifd0: { Make: 'SONY', Model: 'ILCE-6700', Orientation: 'Horizontal (normal)', ModifyDate: captured, Software: 'ILCE-6700 v1.01' },
-    exif: { LensModel: '18-50mm F2.8 DC DN | Contemporary 021', DateTimeOriginal: captured, CreateDate: captured, OffsetTimeOriginal: '+08:00', ExposureTime: 1 / 30, FNumber: 2.8, ISO: 5000, FocalLength: 18, FocalLengthIn35mmFormat: 27, ExifImageWidth: 6192, ExifImageHeight: 4128, ColorSpace: 1, Flash: 'Flash did not fire, compulsory flash mode', WhiteBalance: 'Manual', ExposureCompensation: 0 },
+    ifd0: {
+      Make: 'SONY',
+      Model: 'ILCE-6700',
+      Orientation: 'Horizontal (normal)',
+      ModifyDate: captured,
+      Software: 'ILCE-6700 v1.01',
+    },
+    exif: {
+      LensModel: '18-50mm F2.8 DC DN | Contemporary 021',
+      DateTimeOriginal: captured,
+      CreateDate: captured,
+      OffsetTimeOriginal: '+08:00',
+      ExposureTime: 1 / 30,
+      FNumber: 2.8,
+      ISO: 5000,
+      FocalLength: 18,
+      FocalLengthIn35mmFormat: 27,
+      ExifImageWidth: 6192,
+      ExifImageHeight: 4128,
+      ColorSpace: 1,
+      Flash: 'Flash did not fire, compulsory flash mode',
+      WhiteBalance: 'Manual',
+      ExposureCompensation: 0,
+    },
     xmp: { Rating: 0 },
   })
   const snapshot = JSON.stringify(metadata)
@@ -59,7 +81,17 @@ it('creates a compact photo summary, restores the recorded clock time and remove
 })
 
 it('formats GPS coordinates and altitude without showing redundant raw DMS arrays or reference flags', () => {
-  const metadata = normalizeMetadata({ gps: { latitude: 22.5, GPSLatitude: [22, 30, 0], GPSLatitudeRef: 'N', GPSLongitude: [114, 15, 0], GPSLongitudeRef: 'W', GPSAltitude: 12.345, GPSAltitudeRef: 1 } })
+  const metadata = normalizeMetadata({
+    gps: {
+      latitude: 22.5,
+      GPSLatitude: [22, 30, 0],
+      GPSLatitudeRef: 'N',
+      GPSLongitude: [114, 15, 0],
+      GPSLongitudeRef: 'W',
+      GPSAltitude: 12.345,
+      GPSAltitudeRef: 1,
+    },
+  })
   const fields = metadataPresentation(metadata).fields
   assert.equal(fields.find(field => field.key === 'Latitude')?.value, '22.5° N')
   assert.equal(fields.find(field => field.key === 'Longitude')?.value, '114.25° W')
@@ -69,7 +101,10 @@ it('formats GPS coordinates and altitude without showing redundant raw DMS array
 
 it('preserves custom text, handles missing photo fields and avoids zero-megapixel labels for icons', () => {
   const description = '<script>unsafe</script> | custom\nmetadata'
-  const result = metadataPresentation(normalizeMetadata({ pngText: { Author: 'Asset Meter UI', Description: description }, ihdr: { ImageWidth: 1, ImageHeight: 1 } }))
+  const result = metadataPresentation(normalizeMetadata({
+    pngText: { Author: 'Asset Meter UI', Description: description },
+    ihdr: { ImageWidth: 1, ImageHeight: 1 },
+  }))
   assert.equal(result.fields.find(field => field.key === 'Description')?.value, description)
   assert.equal(result.fields.find(field => field.key === 'Dimensions')?.value, '1 × 1 px')
   assert.ok(result.rows.some(row => row.value.includes('Asset Meter UI')))
@@ -79,8 +114,20 @@ it('preserves custom text, handles missing photo fields and avoids zero-megapixe
 })
 
 it('does not regroup custom text fields that share names with generated image summary rows', () => {
-  const result = metadataPresentation(normalizeMetadata({ pngText: { Date: 'custom date', Time: 'custom time', Image: 'custom image', Resolution: 'custom resolution' } }))
-  assert.deepEqual(result.rows.map(row => row.section), ['details', 'details', 'details', 'details'])
+  const result = metadataPresentation(normalizeMetadata({
+    pngText: {
+      Date: 'custom date',
+      Time: 'custom time',
+      Image: 'custom image',
+      Resolution: 'custom resolution',
+    },
+  }))
+  assert.deepEqual(result.rows.map(row => row.section), [
+    'details',
+    'details',
+    'details',
+    'details',
+  ])
 })
 
 it('retains EXIF shooting settings and derives missing values from APEX', () => {

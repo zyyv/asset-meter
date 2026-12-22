@@ -9,9 +9,13 @@ export interface MetadataSource {
 }
 
 export async function withMetadataSource<T>(input: MetadataInput, action: (source: MetadataSource) => Promise<T>): Promise<T> {
-  const file = typeof input === 'string' ? await open(input, 'r') : undefined
+  const file = typeof input === 'string'
+    ? await open(input, 'r')
+    : undefined
   try {
-    const size = file ? (await file.stat()).size : (input as Uint8Array).byteLength
+    const size = file
+      ? (await file.stat()).size
+      : (input as Uint8Array).byteLength
     const read: MetadataSource['read'] = async (offset, length) => {
       if (offset < 0 || length < 0 || length > metadataLimits.segmentBytes || offset + length > size) {
         throw new Error('Invalid or oversized metadata segment.')

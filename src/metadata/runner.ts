@@ -17,7 +17,9 @@ export class MetadataWorker implements MetadataReader {
     return new Promise((resolve, reject) => {
       let worker: Worker
       try {
-        worker = this.worker ??= new Worker(join(this.distDirectory, 'metadata-worker.mjs'), { resourceLimits: { maxOldGenerationSizeMb: metadataLimits.workerMemoryMiB } })
+        worker = this.worker ??= new Worker(join(this.distDirectory, 'metadata-worker.mjs'), {
+          resourceLimits: { maxOldGenerationSizeMb: metadataLimits.workerMemoryMiB },
+        })
       }
       catch (error) { reject(error); return }
       let timeout: ReturnType<typeof setTimeout> | undefined
@@ -47,7 +49,11 @@ export class MetadataWorker implements MetadataReader {
       worker.once('error', onError)
       worker.once('exit', onExit)
       try { worker.postMessage(input) }
-      catch (error) { finish(error instanceof Error ? error : new Error(String(error))) }
+      catch (error) {
+        finish(error instanceof Error
+          ? error
+          : new Error(String(error)))
+      }
     })
   }
 

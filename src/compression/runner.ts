@@ -6,7 +6,13 @@ export interface CompressionJob { result: Promise<Uint8Array>, cancel: () => voi
 
 export function startCompression(distDirectory: string, bytes: Uint8Array, format: ImageFormat, quality: number, outputFormat: ImageFormat = format): CompressionJob {
   const worker = new Worker(join(distDirectory, 'compression-worker.mjs'), {
-    workerData: { bytes, format, outputFormat, quality, wasmDirectory: join(distDirectory, 'codecs') },
+    workerData: {
+      bytes,
+      format,
+      outputFormat,
+      quality,
+      wasmDirectory: join(distDirectory, 'codecs'),
+    },
   })
   let cancel = () => {}
   const result = new Promise<Uint8Array>((resolve, reject) => {
@@ -28,8 +34,13 @@ export function startCompression(distDirectory: string, bytes: Uint8Array, forma
       if (message.error || !message.bytes?.length) { finish(new Error(message.error ?? 'The encoder returned an empty image.')) }
       else { finish(undefined, message.bytes) }
     })
-    worker.once('error', error => finish(error instanceof Error ? error : new Error(String(error))))
+    worker.once('error', error => finish(error instanceof Error
+      ? error
+      : new Error(String(error))))
     worker.once('exit', code => finish(new Error(`Image compression worker exited before returning an image (code ${code}).`)))
   })
-  return { result, cancel: () => cancel() }
+  return {
+    result,
+    cancel: () => cancel(),
+  }
 }

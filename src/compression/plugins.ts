@@ -36,11 +36,13 @@ export class CompressionRegistry {
     if (this.plugins.has(plugin.id)) { throw new Error(`Compression plugin "${plugin.id}" is already registered.`) }
     this.plugins.set(plugin.id, plugin)
     let disposed = false
-    return { dispose: () => {
-      if (disposed) { return }
-      disposed = true
-      if (this.plugins.get(plugin.id) === plugin) { this.plugins.delete(plugin.id) }
-    } }
+    return {
+      dispose: () => {
+        if (disposed) { return }
+        disposed = true
+        if (this.plugins.get(plugin.id) === plugin) { this.plugins.delete(plugin.id) }
+      },
+    }
   }
 
   get(id: string): CompressionPlugin {
@@ -50,7 +52,9 @@ export class CompressionRegistry {
   }
 
   forFormat(format: ImageFormat, outputFormat: ImageFormat = format): CompressionPlugin[] {
-    return [...this.plugins.values()].filter(plugin => plugin.formats.includes(format)
+    return [
+      ...this.plugins.values(),
+    ].filter(plugin => plugin.formats.includes(format)
       && (outputFormat === format || plugin.outputFormats?.includes(outputFormat)))
   }
 

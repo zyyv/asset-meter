@@ -2,7 +2,12 @@ import type { Settings } from './types'
 import { posix } from 'node:path'
 import picomatch from 'picomatch'
 
-const options = { dot: true, nocase: true, posix: true, windows: false }
+const options = {
+  dot: true,
+  nocase: true,
+  posix: true,
+  windows: false,
+}
 
 function isPositive(pattern: string): boolean { return !pattern.startsWith('!') || pattern.startsWith('!(') }
 
@@ -28,7 +33,10 @@ export class ResourceMatcher {
     const exclude = settings.exclude.filter(Boolean).filter(isPositive).map(normalizePattern)
     this.included = picomatch(include, options)
     this.excluded = picomatch(exclude, options)
-    this.hidden = picomatch([...exclude, ...omitted], options)
+    this.hidden = picomatch([
+      ...exclude,
+      ...omitted,
+    ], options)
   }
 
   isExcluded(relativePath: string): boolean {

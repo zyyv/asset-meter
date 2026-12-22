@@ -58,8 +58,24 @@ const photoFields = new Set([
   'XPKeywords',
   'XPSubject',
 ])
-const gpsFields = new Set(['latitude', 'longitude', 'GPSLatitude', 'GPSLatitudeRef', 'GPSLongitude', 'GPSLongitudeRef', 'GPSAltitude', 'GPSAltitudeRef', 'GPSDateStamp', 'GPSTimeStamp'])
-const profileFields = new Set(['ProfileDescription', 'ProfileDescriptionML', 'ColorSpaceData', 'ProfileCopyright'])
+const gpsFields = new Set([
+  'latitude',
+  'longitude',
+  'GPSLatitude',
+  'GPSLatitudeRef',
+  'GPSLongitude',
+  'GPSLongitudeRef',
+  'GPSAltitude',
+  'GPSAltitudeRef',
+  'GPSDateStamp',
+  'GPSTimeStamp',
+])
+const profileFields = new Set([
+  'ProfileDescription',
+  'ProfileDescriptionML',
+  'ColorSpaceData',
+  'ProfileCopyright',
+])
 const imageFields = new Set(['ImageWidth', 'ImageHeight', 'BitDepth'])
 
 function usefulField(group: string, key: string): boolean {
@@ -90,13 +106,24 @@ export function normalizeMetadata(output: unknown): AssetMetadata {
       if (value === undefined || value === null || ArrayBuffer.isView(value) || value instanceof ArrayBuffer || !usefulField(name, key)) { continue }
       if (++count > metadataLimits.fields || remaining <= 0) { result.truncated = true; break }
       let text: string
-      if (value instanceof Date) { text = Number.isNaN(value.getTime()) ? String(value) : value.toISOString() }
-      else if (typeof value === 'object') { text = JSON.stringify(value, (_key, nested) => ArrayBuffer.isView(nested) ? `[Binary data: ${nested.byteLength} bytes]` : nested) }
+      if (value instanceof Date) {
+        text = Number.isNaN(value.getTime())
+          ? String(value)
+          : value.toISOString()
+      }
+      else if (typeof value === 'object') {
+        text = JSON.stringify(value, (_key, nested) => ArrayBuffer.isView(nested)
+          ? `[Binary data: ${nested.byteLength} bytes]`
+          : nested)
+      }
       else { text = String(value) }
       const limit = Math.min(metadataLimits.fieldCharacters, remaining)
       if (text.length > limit) { text = `${text.slice(0, limit)}…`; result.truncated = true }
       remaining -= text.length + key.length
-      fields.push({ name: key.slice(0, metadataLimits.fieldNameCharacters), value: text })
+      fields.push({
+        name: key.slice(0, metadataLimits.fieldNameCharacters),
+        value: text,
+      })
     }
     if (fields.length) { result.groups.push({ name, fields }) }
   }

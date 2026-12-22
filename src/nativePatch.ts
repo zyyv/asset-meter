@@ -158,17 +158,31 @@ async function readManifest(backupDirectory: string): Promise<Manifest | undefin
 export async function getNativePatchStatus(appRoot: string): Promise<NativePatchStatus> {
   const backupDirectory = await getBackupDirectory(appRoot)
   const manifest = await readManifest(backupDirectory)
-  if (!manifest) { return { installed: false, needsUpgrade: false, appliedAt: 0, reason: 'The native Explorer patch is not installed.', backupDirectory } }
+  if (!manifest) {
+    return {
+      installed: false,
+      needsUpgrade: false,
+      appliedAt: 0,
+      reason: 'The native Explorer patch is not installed.',
+      backupDirectory,
+    }
+  }
   const states = await Promise.all(manifest.files.map(async file => sha256(await readFile(path.join(appRoot, file.path), 'utf8'))))
   const patched = states.every((hash, index) => hash === manifest.files[index]!.patchedHash)
   const installed = patched && manifest.revision === patchRevision
   const needsUpgrade = patched && !installed
   const original = states.every((hash, index) => hash === manifest.files[index]!.originalHash)
-  return { installed, needsUpgrade, appliedAt: manifest.appliedAt, backupDirectory, reason: installed
-    ? 'The native Explorer patch is installed.'
-    : needsUpgrade
-      ? 'The native Explorer patch needs an update.'
-      : original ? 'The original VS Code files have been restored.' : 'VS Code program files have changed. Check or reapply the patch.' }
+  return {
+    installed,
+    needsUpgrade,
+    appliedAt: manifest.appliedAt,
+    backupDirectory,
+    reason: installed
+      ? 'The native Explorer patch is installed.'
+      : needsUpgrade
+        ? 'The native Explorer patch needs an update.'
+        : original ? 'The original VS Code files have been restored.' : 'VS Code program files have changed. Check or reapply the patch.',
+  }
 }
 
 export async function installNativePatch(appRoot: string): Promise<PatchResult> {
@@ -190,15 +204,25 @@ export async function installNativePatch(appRoot: string): Promise<PatchResult> 
     throw new Error('An incomplete or modified Asset Meter patch was detected. Run Restore Native Explorer Patch first and keep the backups.')
   }
   // Build and validate the entire plan before touching any application file.
-  const patched = [patchExtensionHost(originals[0]!), patchWorkbench(originals[1]!), `${originals[2]}${css}`]
+  const patched = [
+    patchExtensionHost(originals[0]!),
+    patchWorkbench(originals[1]!),
+    `${originals[2]}${css}`,
+  ]
   const modes = await Promise.all(targets.map(async target => (await stat(path.join(appRoot, target))).mode & 0o777))
-  const manifest: Manifest = { schema: 1, revision: patchRevision, version, appliedAt: Date.now(), files: targets.map((target, index) => ({
-    path: target,
-    backup: `${index}.original`,
-    originalHash: sha256(originals[index]!),
-    patchedHash: sha256(patched[index]!),
-    mode: modes[index]!,
-  })) }
+  const manifest: Manifest = {
+    schema: 1,
+    revision: patchRevision,
+    version,
+    appliedAt: Date.now(),
+    files: targets.map((target, index) => ({
+      path: target,
+      backup: `${index}.original`,
+      originalHash: sha256(originals[index]!),
+      patchedHash: sha256(patched[index]!),
+      mode: modes[index]!,
+    })),
+  }
   const sameOriginals = existing?.files.every((file, index) => file.originalHash === manifest.files[index]!.originalHash)
   if (existing) {
     if (!sameOriginals) {
@@ -254,7 +278,10 @@ export async function restoreNativePatch(appRoot: string): Promise<PatchResult> 
     const file = manifest.files[index]!
     await atomicWrite(path.join(appRoot, file.path), originals[index]!.original, file.mode)
   }
-  return { changed: originals.some(item => item.changed), backupDirectory }
+  return {
+    changed: originals.some(item => item.changed),
+    backupDirectory,
+  }
 }
 
 async function atomicWrite(target: string, content: string, mode: number): Promise<void> {

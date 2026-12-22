@@ -550,6 +550,7 @@
     "dev": "tsdown --watch",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "test": "pnpm build && vitest run",
     "test:integration": "pnpm build && node scripts/run-integration.mjs",
     "test:ui": "node scripts/check-native-view.mjs",

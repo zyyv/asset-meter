@@ -38,7 +38,12 @@ it('keeps newline-containing image paths in the Path field without inventing ext
   const uri = vscode.Uri.parse('file:///workspace/assets/line%0Aname%3Ab.png')
   state.entries.set(uri.toString(), { type: 1, size: 10 })
   try {
-    const item = await tree.getTreeItem({ uri, name: 'line\nname:b.png', isDirectory: false, hasChildren: false })
+    const item = await tree.getTreeItem({
+      uri,
+      name: 'line\nname:b.png',
+      isDirectory: false,
+      hasChildren: false,
+    })
     assert.ok(item.tooltip instanceof vscode.MarkdownString)
     assert.ok(item.tooltip.value.replaceAll('<wbr>', '').includes('line<br>name:b.png'))
     assert.ok(item.tooltip.value.includes('10 B (10 bytes)'))
@@ -104,7 +109,9 @@ it.each(['always', 'hover'])('unpatched hosts provide visible compact badges in 
   const decorations = new SizeDecorationProvider(service)
   try {
     const folder = await decorations.provideFileDecoration(assets, token)
-    assert.equal(folder?.badge, mode === 'always' ? '10' : undefined)
+    assert.equal(folder?.badge, mode === 'always'
+      ? '10'
+      : undefined)
     assert.match(folder?.tooltip ?? '', /Files: 1/)
     assert.match(folder?.tooltip ?? '', /Size: 10 B/)
     assert.match(folder?.tooltip ?? '', /Install \/ Reapply Native Explorer Patch/)
@@ -128,7 +135,12 @@ it('matching diagnostics explain skipped resources without reading the filesyste
 })
 
 it('decoration logging records matches, measurements and read failures instead of hiding errors', async () => {
-  const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+  const log = {
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+  }
   const service = new SizeService(log)
   const decorations = new SizeDecorationProvider(service, false, log)
   try {
@@ -158,7 +170,11 @@ it('refresh updates cached sizes before notifying Explorer about the resource an
     state.entries.set(logo.toString(), { type: vscode.FileType.File, size: 20 })
     await service.refresh([logo])
     assert.equal((await notifiedMetrics)?.bytes, 20)
-    assert.deepEqual(affected, [logo.toString(), assets.toString(), 'file:///workspace'])
+    assert.deepEqual(affected, [
+      logo.toString(),
+      assets.toString(),
+      'file:///workspace',
+    ])
     assert.match((await decorations.provideFileDecoration(assets, token))?.tooltip ?? '', /20 B/)
     assert.equal(vi.mocked(vscode.workspace.fs.stat).mock.calls.length, 3)
     assert.equal(vi.mocked(vscode.workspace.fs.readDirectory).mock.calls.length, 1, 'only the aggregate reads directory contents')
@@ -204,10 +220,26 @@ it('include globs use workspace paths and configuration changes rebuild decorati
 
 it.each([
   { name: 'empty include', include: [], exclude: [] },
-  { name: 'unmatched include', include: ['**/*.jpg'], exclude: [] },
-  { name: 'excluded file', include: ['**/*.png'], exclude: ['**/*.png'] },
-  { name: 'excluded ancestor', include: ['**/*.png'], exclude: ['assets'] },
-  { name: 'negated include', include: ['**/*.png', '!assets/**'], exclude: [] },
+  {
+    name: 'unmatched include',
+    include: ['**/*.jpg'],
+    exclude: [],
+  },
+  {
+    name: 'excluded file',
+    include: ['**/*.png'],
+    exclude: ['**/*.png'],
+  },
+  {
+    name: 'excluded ancestor',
+    include: ['**/*.png'],
+    exclude: ['assets'],
+  },
+  {
+    name: 'negated include',
+    include: ['**/*.png', '!assets/**'],
+    exclude: [],
+  },
 ])('$name skips decoration without reading the filesystem', async ({ include, exclude }) => {
   state.config = { ...state.config, include, exclude }
   const service = new SizeService()
@@ -281,7 +313,10 @@ it('changing exclude invalidates existing decorations and cached ancestor totals
     assert.ok(await decorations.provideFileDecoration(logo, token))
     assert.equal((await service.measure(assets)).bytes, 15)
     assert.equal((await service.measure(assets)).files, 2)
-    assert.deepEqual(notify.mock.calls, [[undefined], [undefined]])
+    assert.deepEqual(notify.mock.calls, [
+      [undefined],
+      [undefined],
+    ])
   }
   finally { decorations.dispose(); service.dispose() }
 })
@@ -449,7 +484,12 @@ it.each([
   const service = new SizeService()
   const tree = new AssetTreeProvider(service)
   try {
-    const item = await tree.getTreeItem({ uri, name, isDirectory: false, hasChildren: false })
+    const item = await tree.getTreeItem({
+      uri,
+      name,
+      isDirectory: false,
+      hasChildren: false,
+    })
     assert.equal(item.contextValue, contextValue)
   }
   finally { tree.dispose(); service.dispose() }
@@ -582,7 +622,12 @@ it('asset tree separates workspace roots and supports virtual filesystem provide
 
 it('asset tree discards invalidated pending reads and retries unreadable branches on refresh', async () => {
   const service = new SizeService()
-  const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }
+  const log = {
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+  }
   const tree = new AssetTreeProvider(service, log)
   let release: () => void = () => {}
   let started: () => void = () => {}

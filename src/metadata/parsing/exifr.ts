@@ -3,7 +3,16 @@ import type { MetadataInput } from '../types'
 import { open } from 'node:fs/promises'
 import * as exifr from 'exifr'
 
-const options = { xmp: true, iptc: true, icc: true, jfif: false, ihdr: true, mergeOutput: false, makerNote: false, userComment: true }
+const options = {
+  xmp: true,
+  iptc: true,
+  icc: true,
+  jfif: false,
+  ihdr: true,
+  mergeOutput: false,
+  makerNote: false,
+  userComment: true,
+}
 
 // exifr 7.1.3 passes a pathname to FileHandle.stat(). Modern Node accepts only
 // options, so replace that adapter while keeping exifr's chunked file reads.

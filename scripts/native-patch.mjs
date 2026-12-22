@@ -9,5 +9,7 @@ if (!['install', 'restore', 'status'].includes(action) || !appRoot) {
 }
 const result = await (action === 'install'
   ? installNativePatch(appRoot)
-  : action === 'restore' ? restoreNativePatch(appRoot) : getNativePatchStatus(appRoot))
+  : action === 'restore'
+    ? restoreNativePatch(appRoot)
+    : getNativePatchStatus(appRoot))
 console.log(JSON.stringify(result, null, 2))

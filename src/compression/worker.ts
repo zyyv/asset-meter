@@ -23,9 +23,15 @@ async function compress({ bytes, format, outputFormat = format, quality, wasmDir
       await init(await wasm('squoosh_png_bg.wasm'))
       return decode(input)
     }
-    const decoder = format === 'jpeg' ? await import('@jsquash/jpeg/decode.js') : await import('@jsquash/webp/decode.js')
-    await (decoder.init as (module: WebAssembly.Module) => Promise<unknown>)(await wasm(format === 'jpeg' ? 'mozjpeg_dec.wasm' : 'webp_dec.wasm'))
-    return format === 'jpeg' ? decoder.default(input, { preserveOrientation: true }) : decoder.default(input)
+    const decoder = format === 'jpeg'
+      ? await import('@jsquash/jpeg/decode.js')
+      : await import('@jsquash/webp/decode.js')
+    await (decoder.init as (module: WebAssembly.Module) => Promise<unknown>)(await wasm(format === 'jpeg'
+      ? 'mozjpeg_dec.wasm'
+      : 'webp_dec.wasm'))
+    return format === 'jpeg'
+      ? decoder.default(input, { preserveOrientation: true })
+      : decoder.default(input)
   })()
   assertDimensions(image.width, image.height)
   if (outputFormat === 'png') {
@@ -61,5 +67,9 @@ async function compress({ bytes, format, outputFormat = format, quality, wasmDir
 void compress(workerData as Request).then((bytes) => {
   parentPort?.postMessage({ bytes })
 }).catch((error) => {
-  parentPort?.postMessage({ error: error instanceof Error ? error.message : String(error) })
+  parentPort?.postMessage({
+    error: error instanceof Error
+      ? error.message
+      : String(error),
+  })
 })

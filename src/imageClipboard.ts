@@ -17,7 +17,9 @@ export class ImageClipboard implements vscode.Disposable {
     }
     const panel = vscode.window.createWebviewPanel('assetMeter.copyImage', `Copy image: ${posix.basename(uri.path)}`, vscode.ViewColumn.Active, {
       enableScripts: true,
-      localResourceRoots: [vscode.Uri.joinPath(uri, '..')],
+      localResourceRoots: [
+        vscode.Uri.joinPath(uri, '..'),
+      ],
     })
     // The public clipboard API only writes text. Use the local UI's clipboard
     // from a focused webview, including for remote and virtual workspace files.

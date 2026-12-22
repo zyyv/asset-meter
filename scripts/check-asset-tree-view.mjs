@@ -54,13 +54,15 @@ try {
     version: '1.0.0',
     engines: { vscode: '^1.90.0' },
     main: './extension.js',
-    contributes: { commands: [
-      { command: 'assetMeterTest.dockGallery', title: 'Asset Meter Test: Dock Gallery' },
-      { command: 'assetMeterTest.editSvg', title: 'Asset Meter Test: Edit SVG' },
-      { command: 'assetMeterTest.reportClipboard', title: 'Asset Meter Test: Report Clipboard' },
-      { command: 'assetMeterTest.restoreClipboard', title: 'Asset Meter Test: Restore Clipboard' },
-      { command: 'assetMeterTest.inspectImageClipboard', title: 'Asset Meter Test: Inspect Image Clipboard' },
-    ] },
+    contributes: {
+      commands: [
+        { command: 'assetMeterTest.dockGallery', title: 'Asset Meter Test: Dock Gallery' },
+        { command: 'assetMeterTest.editSvg', title: 'Asset Meter Test: Edit SVG' },
+        { command: 'assetMeterTest.reportClipboard', title: 'Asset Meter Test: Report Clipboard' },
+        { command: 'assetMeterTest.restoreClipboard', title: 'Asset Meter Test: Restore Clipboard' },
+        { command: 'assetMeterTest.inspectImageClipboard', title: 'Asset Meter Test: Inspect Image Clipboard' },
+      ],
+    },
   }))
   await writeFile(path.join(svgFixture, 'extension.js'), `
     const vscode = require('vscode')
@@ -114,7 +116,11 @@ try {
   const metadata = Buffer.alloc(text.length + 12)
   metadata.writeUInt32BE(text.length); metadata.write('tEXt', 4); text.copy(metadata, 8)
   metadata.writeUInt32BE(crc32(metadata.subarray(4, -4)), metadata.length - 4)
-  Buffer.concat([png.subarray(0, -12), metadata, png.subarray(-12)]).copy(hero)
+  Buffer.concat([
+    png.subarray(0, -12),
+    metadata,
+    png.subarray(-12),
+  ]).copy(hero)
   await writeFile(path.join(workspace, 'assets/images/hero.png'), hero)
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><circle cx="80" cy="80" r="64" fill="#f5b942"/></svg>'
   await writeFile(path.join(workspace, 'assets/logo.svg'), svg)
@@ -148,7 +154,23 @@ try {
     'window.dialogStyle': 'custom',
     'security.workspace.trust.enabled': false,
   }))
-  child = spawn(executable, [workspace, '--user-data-dir', profile, '--extensions-dir', path.join(temporary, 'extensions'), `--extensionDevelopmentPath=${root}`, '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--disable-updates', '--no-sandbox', `--remote-debugging-port=${port}`, '--remote-debugging-address=127.0.0.1'], { stdio: ['ignore', 'pipe', 'pipe'] })
+  child = spawn(executable, [
+    workspace,
+    '--user-data-dir',
+    profile,
+    '--extensions-dir',
+    path.join(temporary, 'extensions'),
+    `--extensionDevelopmentPath=${root}`,
+    '--disable-workspace-trust',
+    '--skip-welcome',
+    '--skip-release-notes',
+    '--disable-updates',
+    '--no-sandbox',
+    `--remote-debugging-port=${port}`,
+    '--remote-debugging-address=127.0.0.1',
+  ], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   const capture = (data) => { log = (log + data.toString()).slice(-20_000) }
   child.stdout.on('data', capture); child.stderr.on('data', capture)
   child.on('error', (error) => { log += error.message })
@@ -156,7 +178,9 @@ try {
   await waitFor(async () => (await fetch(`http://127.0.0.1:${port}/json/version`)).ok)
   browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
   page = await waitFor(async () => browser.contexts()[0]?.pages().find(candidate => /workbench.*html/.test(candidate.url())))
-  const prefix = process.platform === 'darwin' ? 'Meta' : 'Control'
+  const prefix = process.platform === 'darwin'
+    ? 'Meta'
+    : 'Control'
   command = async (title) => {
     await page.bringToFront()
     const input = page.locator('.quick-input-widget input').first()
@@ -180,10 +204,14 @@ try {
   await view.waitFor({ state: 'visible' })
   const explorerHeader = page.locator('.pane-header').filter({ hasText: /^workspace$/i })
   if (await explorerHeader.getAttribute('aria-expanded') === 'true') { await explorerHeader.click() }
-  const name = value => view.locator('.label-name').filter({ hasText: new RegExp(`^${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) })
+  const name = value => view.locator('.label-name').filter({
+    hasText: new RegExp(`^${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`),
+  })
   const row = value => name(value).locator('xpath=ancestor::*[contains(@class,"monaco-list-row")][1]')
   const hoverFile = async (filename, relativePath) => {
-    const hover = page.locator('.monaco-hover').filter({ hasText: path.join(workspace, relativePath) })
+    const hover = page.locator('.monaco-hover').filter({
+      hasText: path.join(workspace, relativePath),
+    })
     // Startup refreshes can replace a row after the pointer first enters it.
     // Retry the interaction while keeping assertions on the final hover strict.
     await waitFor(async () => {
@@ -212,7 +240,12 @@ try {
         const label = element.querySelector('.custom-view-tree-node-item-resourceLabel').getBoundingClientRect()
         const filename = element.querySelector('.monaco-icon-name-container').getBoundingClientRect()
         const statistics = element.querySelector('.monaco-icon-description-container').getBoundingClientRect()
-        return { labelRight: label.right, filenameRight: filename.right, statisticsLeft: statistics.left, statisticsRight: statistics.right }
+        return {
+          labelRight: label.right,
+          filenameRight: filename.right,
+          statisticsLeft: statistics.left,
+          statisticsRight: statistics.right,
+        }
       })
       assert.ok(Math.abs(position.labelRight - position.statisticsRight) <= 1, `${value}: statistics align with the right edge of the row`)
       assert.ok(position.filenameRight <= position.statisticsLeft + 1, `${value}: the filename does not overlap statistics`)
@@ -270,7 +303,9 @@ try {
     settings['assetMeter.fileColorThresholdsMiB'] = [0.00005, 0.0005, 0.001]
     await writeFile(settingsFile, JSON.stringify(settings))
     await severity('hero.png', 'assetMeter-sizeCritical')
-    await page.locator('.part.sidebar').screenshot({ path: path.join(root, 'artifacts/asset-tree-colors.png') })
+    await page.locator('.part.sidebar').screenshot({
+      path: path.join(root, 'artifacts/asset-tree-colors.png'),
+    })
     await rm(path.join(workspace, 'assets/medium.svg'))
     await name('medium.svg').waitFor({ state: 'detached' })
     console.log('Statistics colors passed: yellow/orange/red match theme colors, counts and filenames stay neutral, and settings update live with Explorer badges disabled.')
@@ -283,7 +318,10 @@ try {
     const preview = hover.getByRole('img', { name: 'Image preview', exact: true })
     await waitFor(async () => await preview.evaluate(element => element.complete && element.naturalWidth > 0))
     const text = (await hover.textContent() ?? '').replace(/\u00A0/g, ' ')
-    const basicRows = await hover.locator('table').first().locator('tbody > tr').evaluateAll(elements => elements.filter(element => element.children.length === 4).map(element => ({ key: element.children[1].textContent.trim(), value: element.lastElementChild.textContent.trim() })))
+    const basicRows = await hover.locator('table').first().locator('tbody > tr').evaluateAll(elements => elements.filter(element => element.children.length === 4).map(element => ({
+      key: element.children[1].textContent.trim(),
+      value: element.lastElementChild.textContent.trim(),
+    })))
     assert.equal(basicRows[0].key, 'Path')
     assert.equal(basicRows[0].value, path.join(workspace, relativePath))
     assert.equal(basicRows[1].key, 'Size')
@@ -293,12 +331,19 @@ try {
     assert.equal(await hover.locator('pre, code, th').count(), 0, 'tooltip uses normal text without code fonts or table headers')
     const typography = await hover.evaluate((element) => {
       const base = getComputedStyle(element.querySelector('.rendered-markdown') ?? element).fontFamily
-      return [...element.querySelectorAll('td > span:not(.codicon), td > strong')].every(cell => getComputedStyle(cell).fontFamily === base)
+      return [
+        ...element.querySelectorAll('td > span:not(.codicon), td > strong'),
+      ].every(cell => getComputedStyle(cell).fontFamily === base)
     })
     assert.equal(typography, true, 'basic and metadata values inherit the normal tooltip font')
     const borderless = await hover.locator('table, td').evaluateAll(elements => elements.every((element) => {
       const style = getComputedStyle(element)
-      return [style.borderTopWidth, style.borderBottomWidth, style.borderLeftWidth, style.borderRightWidth].every(width => Number.parseFloat(width) === 0)
+      return [
+        style.borderTopWidth,
+        style.borderBottomWidth,
+        style.borderLeftWidth,
+        style.borderRightWidth,
+      ].every(width => Number.parseFloat(width) === 0)
     }))
     assert.equal(borderless, true, 'layout has no visible table borders or row separators')
     if (filename === 'hero.png') {
@@ -316,7 +361,9 @@ try {
     assert.equal(layout.overflow, false, 'the complete path wraps without horizontal overflow')
     const order = await hover.evaluate(element => element.querySelector('img').getBoundingClientRect().bottom <= element.querySelector('table').getBoundingClientRect().top)
     assert.ok(order, 'the image is above the details')
-    await hover.screenshot({ path: path.join(root, `artifacts/asset-hover-${filename}.png`) })
+    await hover.screenshot({
+      path: path.join(root, `artifacts/asset-hover-${filename}.png`),
+    })
     await page.keyboard.press('Escape')
     await page.mouse.move(0, 0)
     await hover.waitFor({ state: 'hidden' })
@@ -358,7 +405,10 @@ try {
   settings['workbench.list.openMode'] = 'singleClick'
   await writeFile(settingsFile, JSON.stringify(settings))
   await waitFor(async () => (await reportClipboard()).openMode === 'singleClick')
-  for (const [filename, width, height] of [['hero.png', 1, 1], ['logo.svg', 160, 160]]) {
+  for (const [filename, width, height] of [
+    ['hero.png', 1, 1],
+    ['logo.svg', 160, 160],
+  ]) {
     await expand('assets')
     if (filename === 'hero.png') { await expand('images') }
     await name(filename).waitFor({ state: 'visible' })
@@ -367,7 +417,9 @@ try {
     if (filename === 'logo.svg') { assert.equal(await page.getByRole('menuitem', { name: 'Compress / Convert Images…', exact: true }).count(), 0, 'the SVG context menu belongs to the clicked SVG, even while a PNG is selected') }
     await page.getByRole('menuitem', { name: 'Copy Image', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Copy Image', exact: true }).waitFor({ state: 'hidden' })
-    const relativePath = filename === 'hero.png' ? 'assets/images/hero.png' : 'assets/logo.svg'
+    const relativePath = filename === 'hero.png'
+      ? 'assets/images/hero.png'
+      : 'assets/logo.svg'
     await page.locator('.notifications-toasts').getByText(`Asset Meter: Copied image: ${relativePath}`, { exact: true }).waitFor({ state: 'visible' })
     assert.equal(await page.locator('.editor-group-container .tab').filter({ hasText: `Copy image: ${filename}` }).count(), 0, 'the temporary copying tab closes after success')
     await rm(imageReport, { force: true })
@@ -408,7 +460,9 @@ try {
   const deleteItem = page.getByRole('menuitem', { name: /^Delete$/ })
   const separateGroup = await deleteItem.evaluate(element => element.closest('.action-item').previousElementSibling?.classList.contains('disabled'))
   assert.ok(separateGroup, 'Delete follows a separate menu separator')
-  await page.screenshot({ path: path.join(root, 'artifacts/asset-tree-context-menu.png') })
+  await page.screenshot({
+    path: path.join(root, 'artifacts/asset-tree-context-menu.png'),
+  })
   if (process.platform === 'darwin') { await page.getByRole('menuitem', { name: /Reveal in Finder/ }).waitFor({ state: 'visible' }) }
   await page.getByRole('menuitem', { name: /Open in Asset Meter/ }).click()
   const findGallery = () => waitFor(async () => {
@@ -438,7 +492,9 @@ try {
   assert.equal(await detailsFrame.locator('#details').isVisible(), false)
   await detailsFrame.locator('#info').click()
   const gallery = detailsFrame.page()
-  await gallery.screenshot({ path: path.join(root, 'artifacts/image-metadata-preview.png') })
+  await gallery.screenshot({
+    path: path.join(root, 'artifacts/image-metadata-preview.png'),
+  })
   await detailsFrame.locator('#plus').click()
   await waitFor(async () => (await detailsFrame.locator('#actual').textContent()) === '125%')
   await gallery.keyboard.press('ArrowRight')
@@ -604,7 +660,9 @@ try {
   await name('added.png').click({ button: 'right' })
   await page.getByRole('menuitem', { name: /^Delete$/ }).click()
   await dialog.waitFor({ state: 'visible' })
-  await page.screenshot({ path: path.join(root, 'artifacts/asset-tree-delete-confirmation.png') })
+  await page.screenshot({
+    path: path.join(root, 'artifacts/asset-tree-delete-confirmation.png'),
+  })
   await dialog.getByRole('button', { name: /^Delete$/ }).click()
   await dialog.waitFor({ state: 'hidden' })
   await name('added.png').waitFor({ state: 'detached' })
@@ -619,7 +677,9 @@ try {
   await expand('images')
   await name('hero.png').waitFor({ state: 'visible' })
   await mkdir(path.join(root, 'artifacts'), { recursive: true })
-  await page.locator('.part.sidebar').screenshot({ path: path.join(root, 'artifacts/asset-tree-preview.png') })
+  await page.locator('.part.sidebar').screenshot({
+    path: path.join(root, 'artifacts/asset-tree-preview.png'),
+  })
   // Exercise SVG modes in the real editor, including unsaved native text edits.
   await writeFile(path.join(workspace, 'assets/logo.svg'), svg)
   const groups = page.locator('.editor-group-container')
@@ -642,7 +702,9 @@ try {
     svgImage = await image()
     return Buffer.from((await svgImage.getAttribute('src')).split(',')[1], 'base64').toString() === editedSvg
   })
-  await page.screenshot({ path: path.join(root, 'artifacts/svg-both-preview.png') })
+  await page.screenshot({
+    path: path.join(root, 'artifacts/svg-both-preview.png'),
+  })
   await command('File: Save All')
   settings['assetMeter.svgOpenMode'] = 'image'
   await writeFile(settingsFile, JSON.stringify(settings))
@@ -687,7 +749,11 @@ try {
   const xmp = Buffer.from(`http://ns.adobe.com/xap/1.0/\0<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:tiff="http://ns.adobe.com/tiff/1.0/" xmlns:exif="http://ns.adobe.com/exif/1.0/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" tiff:Make="SONY" tiff:Model="ILCE-6700" tiff:ImageWidth="6192" tiff:ImageHeight="4128" tiff:Orientation="1" tiff:Software="ILCE-6700 v1.01" exif:LensModel="18-50mm F2.8 DC DN | Contemporary 021" exif:ExposureTime="0.03333333333333333" exif:FNumber="2.8" exif:ISO="5000" exif:FocalLength="18" exif:FocalLengthIn35mmFormat="27" exif:DateTimeOriginal="${captured}" exif:ColorSpace="1" exif:Flash="16" exif:WhiteBalance="1" xmp:Rating="0"/></rdf:RDF></x:xmpmeta>`)
   const segment = Buffer.alloc(xmp.length + 4)
   segment.writeUInt16BE(0xFFE1); segment.writeUInt16BE(xmp.length + 2, 2); xmp.copy(segment, 4)
-  await writeFile(path.join(workspace, 'assets/camera.jpg'), Buffer.concat([jpeg.subarray(0, 2), segment, jpeg.subarray(2)]))
+  await writeFile(path.join(workspace, 'assets/camera.jpg'), Buffer.concat([
+    jpeg.subarray(0, 2),
+    segment,
+    jpeg.subarray(2),
+  ]))
   settings['assetMeter.include'] = ['**/*.{png,svg,jpg}', '**/assets']
   await writeFile(settingsFile, JSON.stringify(settings))
   await waitFor(async () => { await expand('assets'); return name('camera.jpg').isVisible() })
@@ -729,17 +795,33 @@ try {
   assert.equal(await photoHover.locator('strong').filter({ hasText: '1/30 s' }).count(), 1)
   assert.ok(await photoHover.evaluate(element => element.getBoundingClientRect().width <= 320))
   const photoTitle = photoHover.locator('strong').filter({ hasText: /^MetaData$/ })
-  const titlePosition = await photoTitle.evaluate(element => ({ title: element.getBoundingClientRect().toJSON(), row: element.parentElement.getBoundingClientRect().toJSON(), text: element.parentElement.textContent }))
+  const titlePosition = await photoTitle.evaluate(element => ({
+    title: element.getBoundingClientRect().toJSON(),
+    row: element.parentElement.getBoundingClientRect().toJSON(),
+    text: element.parentElement.textContent,
+  }))
   assert.match(titlePosition.text.replaceAll('\u00A0', ' '), /-------- {3}MetaData {3}--------/)
   assert.ok(Math.abs(titlePosition.title.x + titlePosition.title.width / 2 - titlePosition.row.x - titlePosition.row.width / 2) <= 1, 'MetaData is centered between its dashed separators')
   await photoHover.locator('table').first().evaluate(element => element.scrollIntoView({ block: 'start' }))
-  await photoHover.screenshot({ path: path.join(root, 'artifacts/asset-hover-camera-details.png') })
+  await photoHover.screenshot({
+    path: path.join(root, 'artifacts/asset-hover-camera-details.png'),
+  })
   await photoTitle.evaluate(element => element.scrollIntoView({ block: 'start' }))
-  await photoHover.screenshot({ path: path.join(root, 'artifacts/asset-hover-camera.jpg.png') })
+  await photoHover.screenshot({
+    path: path.join(root, 'artifacts/asset-hover-camera.jpg.png'),
+  })
   const metadataBounds = await photoTitle.boundingBox()
   const hoverBounds = await photoHover.boundingBox()
   const metadataTop = metadataBounds.y - 8
-  await page.screenshot({ path: path.join(root, 'artifacts/asset-hover-camera-metadata.png'), clip: { x: hoverBounds.x, y: metadataTop, width: hoverBounds.width, height: hoverBounds.y + hoverBounds.height - metadataTop } })
+  await page.screenshot({
+    path: path.join(root, 'artifacts/asset-hover-camera-metadata.png'),
+    clip: {
+      x: hoverBounds.x,
+      y: metadataTop,
+      width: hoverBounds.width,
+      height: hoverBounds.y + hoverBounds.height - metadataTop,
+    },
+  })
   await page.keyboard.press('Escape')
   await page.mouse.move(0, 0)
   console.log('Camera metadata UI passed: clear hierarchy, compact exposure, formatted dimensions/date and no default or duplicate rows.')
@@ -754,7 +836,9 @@ try {
 catch (error) {
   await mkdir(path.join(root, 'artifacts'), { recursive: true })
   if (page) {
-    await page.screenshot({ path: path.join(root, 'artifacts/asset-tree-ui-failure.png') }).catch(() => {})
+    await page.screenshot({
+      path: path.join(root, 'artifacts/asset-tree-ui-failure.png'),
+    }).catch(() => {})
     console.error('Notifications:', await page.locator('.notifications-toasts').allTextContents().catch(() => []))
     console.error('Editor tabs:', await page.locator('.editor-group-container .tab').allTextContents().catch(() => []))
     console.error(await page.locator('.part.sidebar .pane-header, .part.sidebar .label-name, .part.sidebar .welcome').allTextContents().catch(() => []))
@@ -772,7 +856,10 @@ finally {
   if (browser) { await browser.close() }
   if (child && child.exitCode === null) {
     child.kill('SIGTERM')
-    await Promise.race([new Promise(resolve => child.once('exit', resolve)), delay(3000)])
+    await Promise.race([
+      new Promise(resolve => child.once('exit', resolve)),
+      delay(3000),
+    ])
   }
   await rm(temporary, { recursive: true, force: true })
 }

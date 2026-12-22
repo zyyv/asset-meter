@@ -28,7 +28,17 @@ it('compact badges fit the native API and retain an indicator when sizes need mo
   assert.equal(compactSizeBadge(1500, 'decimal'), '2K')
   assert.equal(compactSizeBadge(1024, 'binary'), '1K')
   assert.equal(compactSizeBadge(10_000, 'decimal'), 'ⓘ')
-  for (const bytes of [0, 1, 99, 100, 999, 1000, 9999, 10_000, 1024 ** 5]) {
+  for (const bytes of [
+    0,
+    1,
+    99,
+    100,
+    999,
+    1000,
+    9999,
+    10_000,
+    1024 ** 5,
+  ]) {
     assert.ok(compactSizeBadge(bytes, 'decimal').length <= 2)
   }
 })
@@ -62,7 +72,10 @@ class MemoryFs implements FileSystem {
   async readDirectory(key: string): Promise<[string, number][]> {
     this.directoryCalls.set(key, (this.directoryCalls.get(key) ?? 0) + 1)
     if (this.failures.has(key)) { throw new Error('Permission denied') }
-    return [...this.entries].filter(([path]) => path !== key && posix.dirname(path) === key).map(([path, stat]) => [posix.basename(path), stat.type])
+    return [...this.entries].filter(([path]) => path !== key && posix.dirname(path) === key).map(([path, stat]) => [
+      posix.basename(path),
+      stat.type,
+    ])
   }
 
   join(key: string, name: string): string { return posix.join(key, name) }
@@ -75,13 +88,21 @@ function scanner(fs: MemoryFs): SizeScanner {
 
 it('include globs match files and folders relative to the workspace', () => {
   const matcher = new ResourceMatcher(defaults)
-  for (const path of ['LOGO.PNG', 'archive.tar.gz', 'ASSETS', 'src/logo.jpg']) {
+  for (const path of [
+    'LOGO.PNG',
+    'archive.tar.gz',
+    'ASSETS',
+    'src/logo.jpg',
+  ]) {
     assert.equal(matcher.matches(path), true, path)
   }
   for (const path of ['readme.md', 'src', 'LICENSE']) {
     assert.equal(matcher.matches(path), false, path)
   }
-  assert.equal(new ResourceMatcher({ ...defaults, include: ['**/*'] }).matches('LICENSE'), true)
+  assert.equal(new ResourceMatcher({
+    ...defaults,
+    include: ['**/*'],
+  }).matches('LICENSE'), true)
   assert.equal(new ResourceMatcher({ ...defaults, include: [] }).matches('LOGO.PNG'), false)
   assert.equal(new ResourceMatcher({ ...defaults, enabled: false }).matches('LOGO.PNG'), false)
 })
@@ -97,14 +118,20 @@ it('include and exclude globs support nested paths, dotfiles, braces and negated
   assert.equal(matcher.matches('src/assets/icon.svg'), false)
   assert.equal(matcher.matches('src/assets/draft.png'), false)
   assert.equal(matcher.matches('other/logo.png'), false)
-  const uppercase = new ResourceMatcher({ ...defaults, include: ['SRC/ASSETS/*.{PNG,SVG}'] })
+  const uppercase = new ResourceMatcher({
+    ...defaults,
+    include: ['SRC/ASSETS/*.{PNG,SVG}'],
+  })
   assert.equal(uppercase.matches('src/assets/logo.png'), true)
   assert.equal(uppercase.matches('../src/assets/logo.png'), false)
   assert.equal(uppercase.matches('/src/assets/logo.png'), false)
 })
 
 it('directory globs match the directory path itself and its descendants', () => {
-  const matcher = new ResourceMatcher({ ...defaults, include: ['./assets/**'] })
+  const matcher = new ResourceMatcher({
+    ...defaults,
+    include: ['./assets/**'],
+  })
   assert.equal(matcher.matches('assets'), true)
   assert.equal(matcher.matches('assets/logo.png'), true)
   assert.equal(matcher.matches('assets/nested'), true)
@@ -112,32 +139,66 @@ it('directory globs match the directory path itself and its descendants', () => 
 })
 
 it('negated includes hide descendants without excluding them from folder totals and keep extglobs working', () => {
-  const matcher = new ResourceMatcher({ ...defaults, include: ['**/*', '!**/drafts'] })
+  const matcher = new ResourceMatcher({
+    ...defaults,
+    include: ['**/*', '!**/drafts'],
+  })
   assert.equal(matcher.matches('assets/logo.png'), true)
   assert.equal(matcher.matches('assets/drafts'), false)
   assert.equal(matcher.matches('assets/drafts/logo.png'), false)
   assert.equal(matcher.isExcluded('assets/drafts/logo.png'), false)
-  assert.equal(new ResourceMatcher({ ...defaults, include: ['!**/*.tmp'] }).matches('assets/logo.png'), false)
-  const extglob = new ResourceMatcher({ ...defaults, include: ['assets/!(draft).png'] })
+  assert.equal(new ResourceMatcher({
+    ...defaults,
+    include: ['!**/*.tmp'],
+  }).matches('assets/logo.png'), false)
+  const extglob = new ResourceMatcher({
+    ...defaults,
+    include: ['assets/!(draft).png'],
+  })
   assert.equal(extglob.matches('assets/logo.png'), true)
   assert.equal(extglob.matches('assets/draft.png'), false)
-  const negatedExtglob = new ResourceMatcher({ ...defaults, include: ['!(draft).png'] })
+  const negatedExtglob = new ResourceMatcher({
+    ...defaults,
+    include: ['!(draft).png'],
+  })
   assert.equal(negatedExtglob.matches('logo.png'), true)
   assert.equal(negatedExtglob.matches('draft.png'), false)
 })
 
 it('exclusions prune directory roots, descendants, dotfiles, Windows separators and brace globs', () => {
-  const matcher = new ResourceMatcher({ ...defaults, exclude: [...defaults.exclude, '**/{build,dist}/**'] })
-  for (const path of ['node_modules', 'node_modules/a.png', 'assets/node_modules/a', '.git', '.git/objects/a', 'assets\\node_modules\\x', 'assets/x.tmp', 'dist', 'src/build/x']) {
+  const matcher = new ResourceMatcher({
+    ...defaults,
+    exclude: [...defaults.exclude, '**/{build,dist}/**'],
+  })
+  for (const path of [
+    'node_modules',
+    'node_modules/a.png',
+    'assets/node_modules/a',
+    '.git',
+    '.git/objects/a',
+    'assets\\node_modules\\x',
+    'assets/x.tmp',
+    'dist',
+    'src/build/x',
+  ]) {
     assert.equal(matcher.isExcluded(path), true, path)
   }
-  for (const path of ['', 'assets/logo.png', 'assets/node_modules_backup/logo.png', '.github/workflows/ci.yml']) {
+  for (const path of [
+    '',
+    'assets/logo.png',
+    'assets/node_modules_backup/logo.png',
+    '.github/workflows/ci.yml',
+  ]) {
     assert.equal(matcher.isExcluded(path), false, path)
   }
 })
 
 it('exclusions normalize relative patterns and ignore negated exclusion entries', () => {
-  const matcher = new ResourceMatcher({ ...defaults, include: ['**/*'], exclude: ['./assets/**', '!**/*.png'] })
+  const matcher = new ResourceMatcher({
+    ...defaults,
+    include: ['**/*'],
+    exclude: ['./assets/**', '!**/*.png'],
+  })
   assert.equal(matcher.isExcluded('assets'), true)
   assert.equal(matcher.isExcluded('assets/logo.png'), true)
   assert.equal(matcher.isExcluded('icon.PNG'), false)
@@ -148,7 +209,15 @@ it('exclusions normalize relative patterns and ignore negated exclusion entries'
 it('folder totals include all file types, keep direct and recursive counts, skip symlink loops', async () => {
   const fs = new MemoryFs().directory('/assets').file('/assets/a.png', 1024).file('/assets/notes.txt', 7).directory('/assets/nested').file('/assets/nested/b.jpg', 2048).directory('/assets/node_modules').file('/assets/node_modules/large.png', 1_000_000).directory('/assets/.git').file('/assets/.git/large', 1_000_000).link('/assets/loop')
   const result = await scanner(fs).measure('/assets')
-  assert.deepEqual(result, { bytes: 3079, files: 3, directFiles: 2, directories: 1, skipped: 1, errors: 0, isDirectory: true })
+  assert.deepEqual(result, {
+    bytes: 3079,
+    files: 3,
+    directFiles: 2,
+    directories: 1,
+    skipped: 1,
+    errors: 0,
+    isDirectory: true,
+  })
   assert.equal(fs.calls.has('/assets/node_modules/large.png'), false)
   assert.equal(fs.calls.has('/assets/loop'), false)
 })
@@ -177,7 +246,10 @@ it('unreadable children produce partial totals instead of false complete totals'
 it('concurrent requests share one scan; changed descendants update every cached ancestor', async () => {
   const fs = new MemoryFs().directory('/assets').file('/assets/a.png', 10).file('/other.png', 5)
   const sizes = scanner(fs)
-  const [one, two] = await Promise.all([sizes.measure('/assets'), sizes.measure('/assets')])
+  const [one, two] = await Promise.all([
+    sizes.measure('/assets'),
+    sizes.measure('/assets'),
+  ])
   assert.equal(one.bytes, two.bytes)
   assert.equal(fs.calls.get('/assets'), 1)
   await sizes.measure('/other.png')
@@ -230,7 +302,10 @@ it('i/O concurrency stays bounded across overlapping folder requests', async () 
   }
   fs.beforeStat = () => new Promise(resolve => setImmediate(resolve))
   const sizes = scanner(fs)
-  const result = await Promise.all([sizes.measure('/assets'), sizes.measure('/public')])
+  const result = await Promise.all([
+    sizes.measure('/assets'),
+    sizes.measure('/public'),
+  ])
   assert.deepEqual(result.map(item => item.bytes), [160, 320])
   assert.ok(fs.maxActive <= 16, `observed ${fs.maxActive} concurrent reads`)
 })
@@ -270,8 +345,14 @@ it('size colors escalate at each threshold and folders use their own scale', () 
   assert.equal(sizeSeverity(10 * MiB, true, defaults), 'warning')
   assert.equal(sizeSeverity(50 * MiB, true, defaults), 'large')
   assert.equal(sizeSeverity(100 * MiB, true, defaults), 'critical')
-  assert.equal(sizeSeverity(MiB, false, { ...defaults, fileColorThresholdsMiB: [5, 0.25, 1] }), 'large')
-  assert.equal(sizeSeverity(MiB, false, { ...defaults, fileColorThresholdsMiB: [NaN] }), 'large')
+  assert.equal(sizeSeverity(MiB, false, {
+    ...defaults,
+    fileColorThresholdsMiB: [5, 0.25, 1],
+  }), 'large')
+  assert.equal(sizeSeverity(MiB, false, {
+    ...defaults,
+    fileColorThresholdsMiB: [NaN],
+  }), 'large')
 })
 
 it('cache pressure retains in-flight requests so changed descendants still cancel them', async () => {
@@ -304,7 +385,11 @@ it('file stats and overlapping ancestor scans share cached child results', async
   const fs = new MemoryFs().directory('/assets').directory('/assets/sub').file('/assets/sub/a.png', 7)
   fs.beforeStat = () => new Promise(resolve => setImmediate(resolve))
   const sizes = scanner(fs)
-  await Promise.all([sizes.stat('/assets/sub/a.png'), sizes.measure('/assets'), sizes.measure('/assets/sub')])
+  await Promise.all([
+    sizes.stat('/assets/sub/a.png'),
+    sizes.measure('/assets'),
+    sizes.measure('/assets/sub'),
+  ])
   await sizes.measure('/assets/sub/a.png')
   assert.equal(fs.calls.get('/assets/sub/a.png'), 1)
   assert.equal(fs.calls.get('/assets/sub'), 1)
@@ -318,7 +403,15 @@ it('refresh maintains additions, changes and deletions through all cached ancest
   const initialListings = new Map(fs.directoryCalls)
   fs.file('/assets/sub/deep/a.png', 20).file('/assets/sub/new.txt', 7)
   await sizes.refresh(['/assets/sub/deep/a.png', '/assets/sub/new.txt', '/assets/sub/deep/a.png'])
-  assert.deepEqual(await sizes.measure('/assets'), { bytes: 80, files: 4, directFiles: 1, directories: 3, skipped: 0, errors: 0, isDirectory: true })
+  assert.deepEqual(await sizes.measure('/assets'), {
+    bytes: 80,
+    files: 4,
+    directFiles: 1,
+    directories: 3,
+    skipped: 0,
+    errors: 0,
+    isDirectory: true,
+  })
   assert.equal((await sizes.measure('/assets/sub')).bytes, 27)
   assert.equal((await sizes.measure('/assets/sub')).directFiles, 1)
   assert.equal((await sizes.measure('/assets/sub/deep')).bytes, 20)
@@ -331,7 +424,15 @@ it('refresh maintains additions, changes and deletions through all cached ancest
   fs.entries.delete('/assets/sub/deep/a.png')
   fs.entries.delete('/assets/sub/new.txt')
   await sizes.refresh(['/assets/sub/deep/a.png', '/assets/sub/new.txt'])
-  assert.deepEqual(await sizes.measure('/assets'), { bytes: 53, files: 2, directFiles: 1, directories: 3, skipped: 0, errors: 0, isDirectory: true })
+  assert.deepEqual(await sizes.measure('/assets'), {
+    bytes: 53,
+    files: 2,
+    directFiles: 1,
+    directories: 3,
+    skipped: 0,
+    errors: 0,
+    isDirectory: true,
+  })
   assert.equal((await sizes.measure('/assets/sub')).bytes, 0)
   assert.equal((await sizes.measure('/assets/sub')).files, 0)
   assert.deepEqual(fs.directoryCalls, initialListings)
@@ -340,10 +441,21 @@ it('refresh maintains additions, changes and deletions through all cached ancest
 it('directory create, rename and delete replace only their affected subtree contributions', async () => {
   const fs = new MemoryFs().directory('/assets').directory('/public').file('/assets/keep.png', 5)
   const sizes = scanner(fs)
-  await Promise.all([sizes.measure('/assets'), sizes.measure('/public')])
+  await Promise.all([
+    sizes.measure('/assets'),
+    sizes.measure('/public'),
+  ])
   fs.directory('/assets/new').directory('/assets/new/deep').file('/assets/new/deep/a.png', 10)
   await sizes.refresh(['/assets/new/deep/a.png', '/assets/new', '/assets/new/deep'])
-  assert.deepEqual(await sizes.measure('/assets'), { bytes: 15, files: 2, directFiles: 1, directories: 2, skipped: 0, errors: 0, isDirectory: true })
+  assert.deepEqual(await sizes.measure('/assets'), {
+    bytes: 15,
+    files: 2,
+    directFiles: 1,
+    directories: 2,
+    skipped: 0,
+    errors: 0,
+    isDirectory: true,
+  })
   assert.equal(fs.calls.get('/assets/new/deep/a.png'), 1, 'overlapping events scan the new subtree once')
 
   fs.entries.delete('/assets/new'); fs.entries.delete('/assets/new/deep'); fs.entries.delete('/assets/new/deep/a.png')
@@ -357,7 +469,15 @@ it('directory create, rename and delete replace only their affected subtree cont
 
   fs.entries.delete('/public/moved'); fs.entries.delete('/public/moved/deep'); fs.entries.delete('/public/moved/deep/a.png')
   await sizes.refresh(['/public/moved', '/public/moved/deep/a.png'])
-  assert.deepEqual(await sizes.measure('/public'), { bytes: 0, files: 0, directFiles: 0, directories: 0, skipped: 0, errors: 0, isDirectory: true })
+  assert.deepEqual(await sizes.measure('/public'), {
+    bytes: 0,
+    files: 0,
+    directFiles: 0,
+    directories: 0,
+    skipped: 0,
+    errors: 0,
+    isDirectory: true,
+  })
   assert.equal(fs.directoryCalls.get('/assets'), 1)
   assert.equal(fs.directoryCalls.get('/public'), 1)
   assert.equal(fs.calls.get('/assets/keep.png'), 1)
@@ -404,14 +524,38 @@ it('file and directory replacements keep direct counts, subtree counts and symli
   await sizes.measure('/assets')
   fs.directory('/assets/item').file('/assets/item/a.png', 10)
   await sizes.refresh(['/assets/item'])
-  assert.deepEqual(await sizes.measure('/assets'), { bytes: 10, files: 1, directFiles: 0, directories: 1, skipped: 0, errors: 0, isDirectory: true })
+  assert.deepEqual(await sizes.measure('/assets'), {
+    bytes: 10,
+    files: 1,
+    directFiles: 0,
+    directories: 1,
+    skipped: 0,
+    errors: 0,
+    isDirectory: true,
+  })
   fs.entries.delete('/assets/item/a.png')
   fs.file('/assets/item', 7)
   await sizes.refresh(['/assets/item'])
-  assert.deepEqual(await sizes.measure('/assets'), { bytes: 7, files: 1, directFiles: 1, directories: 0, skipped: 0, errors: 0, isDirectory: true })
+  assert.deepEqual(await sizes.measure('/assets'), {
+    bytes: 7,
+    files: 1,
+    directFiles: 1,
+    directories: 0,
+    skipped: 0,
+    errors: 0,
+    isDirectory: true,
+  })
   fs.link('/assets/item')
   await sizes.refresh(['/assets/item'])
-  assert.deepEqual(await sizes.measure('/assets'), { bytes: 0, files: 0, directFiles: 0, directories: 0, skipped: 1, errors: 0, isDirectory: true })
+  assert.deepEqual(await sizes.measure('/assets'), {
+    bytes: 0,
+    files: 0,
+    directFiles: 0,
+    directories: 0,
+    skipped: 1,
+    errors: 0,
+    isDirectory: true,
+  })
 })
 
 it('refresh keeps permission failures partial, retries later changes, and ignores excluded paths', async () => {
@@ -436,9 +580,17 @@ it('refresh keeps permission failures partial, retries later changes, and ignore
 it('batched roots distinguish path prefixes and refresh does not scan unobserved resources', async () => {
   const fs = new MemoryFs().directory('/assets').file('/assets/a.png', 1).directory('/assets-other').file('/assets-other/b.png', 2).directory('/public').file('/public/new.png', 3)
   const sizes = scanner(fs)
-  await Promise.all([sizes.measure('/assets'), sizes.measure('/assets-other')])
+  await Promise.all([
+    sizes.measure('/assets'),
+    sizes.measure('/assets-other'),
+  ])
   fs.file('/assets/a.png', 10).file('/assets-other/b.png', 20)
-  await sizes.refresh(['/assets-other/b.png', '/assets', '/assets/a.png', '/public/new.png'])
+  await sizes.refresh([
+    '/assets-other/b.png',
+    '/assets',
+    '/assets/a.png',
+    '/public/new.png',
+  ])
   assert.equal((await sizes.measure('/assets')).bytes, 10)
   assert.equal((await sizes.measure('/assets-other')).bytes, 20)
   assert.equal(fs.calls.has('/public/new.png'), false)

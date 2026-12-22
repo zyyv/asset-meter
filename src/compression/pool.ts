@@ -85,6 +85,9 @@ export class CompressionPool {
 
   dispose(): void {
     this.disposed = true
-    for (const task of [...this.waiting, ...this.active]) { task.cancel() }
+    for (const task of [
+      ...this.waiting,
+      ...this.active,
+    ]) { task.cancel() }
   }
 }

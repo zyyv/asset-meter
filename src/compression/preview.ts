@@ -13,7 +13,15 @@ import { compressedName, imageFormat, maxInputBytes, validateImage } from './ima
 import { boundedSetting } from './settings'
 
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
-const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[character]!)
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    '\'': '&#39;',
+  })[character]!)
+}
 
 export class ImageCompression implements vscode.Disposable {
   readonly executor: CompressionExecutor
@@ -32,7 +40,9 @@ export class ImageCompression implements vscode.Disposable {
     const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input
     const uri = resource instanceof vscode.Uri
       ? resource
-      : input instanceof vscode.TabInputCustom || input instanceof vscode.TabInputText ? input.uri : undefined
+      : input instanceof vscode.TabInputCustom || input instanceof vscode.TabInputText
+        ? input.uri
+        : undefined
     const format = uri && imageFormat(uri.path)
     if (!uri || !format) {
       void vscode.window.showInformationMessage('Open a JPEG, PNG or WebP image preview to compress it.'); return
@@ -48,7 +58,9 @@ export class ImageCompression implements vscode.Disposable {
       const preferred = vscode.workspace.getConfiguration('assetMeter.compression', uri).get('plugin', 'jsquash')
       const choices = this.plugins.forFormat(format).map(plugin => ({
         label: plugin.label,
-        description: plugin.id === preferred ? 'Default' : undefined,
+        description: plugin.id === preferred
+          ? 'Default'
+          : undefined,
         detail: plugin.description,
         plugin,
       })).sort((a, b) => Number(b.plugin.id === preferred) - Number(a.plugin.id === preferred))
@@ -63,14 +75,18 @@ export class ImageCompression implements vscode.Disposable {
     catch (error) {
       if (error instanceof Error && error.message === 'Compression cancelled.') { return }
       this.log.error(`Compression failed: ${uri.toString()}`, error)
-      void vscode.window.showErrorMessage(`Asset Meter compression failed: ${error instanceof Error ? error.message : String(error)}`)
+      void vscode.window.showErrorMessage(`Asset Meter compression failed: ${error instanceof Error
+        ? error.message
+        : String(error)}`)
     }
     finally { this.pending.delete(key) }
   }
 
   private compressionInput(uri: vscode.Uri, bytes: Uint8Array, format: ImageFormat) {
     const setting = vscode.workspace.getConfiguration('assetMeter.compression', uri).get<number>('quality', 75)
-    const quality = Number.isFinite(setting) ? Math.min(100, Math.max(1, Math.round(setting))) : 75
+    const quality = Number.isFinite(setting)
+      ? Math.min(100, Math.max(1, Math.round(setting)))
+      : 75
     return { bytes, format, quality }
   }
 
@@ -110,7 +126,9 @@ export class ImageCompression implements vscode.Disposable {
   private openComparison(uri: vscode.Uri, original: Uint8Array, compressed: Uint8Array, plugin: CompressionPlugin): void {
     const panel = vscode.window.createWebviewPanel('assetMeter.imageDiff', `Compress: ${basename(uri.path)}`, vscode.ViewColumn.Active, {
       enableScripts: true,
-      localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'dist')],
+      localResourceRoots: [
+        vscode.Uri.joinPath(this.context.extensionUri, 'dist'),
+      ],
     })
     this.panels.add(panel)
     const format = imageFormat(uri.path)!
@@ -122,12 +140,18 @@ export class ImageCompression implements vscode.Disposable {
       resultId = nonce
       previewReady = false
       const script = panel.webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'dist', 'compression-preview.js'))
-      const mime = imageFormat(uri.path) === 'jpeg' ? 'image/jpeg' : `image/${imageFormat(uri.path)}`
+      const mime = imageFormat(uri.path) === 'jpeg'
+        ? 'image/jpeg'
+        : `image/${imageFormat(uri.path)}`
       const imageUrl = (bytes: Uint8Array) => `data:${mime};base64,${Buffer.from(bytes).toString('base64')}`
       const method = `${plugin.label} · ${plugin.describe(this.compressionInput(uri, original, format))}`
-      const options = this.plugins.forFormat(format).map(candidate => `<option value="${escapeHtml(candidate.id)}" data-description="${escapeHtml(candidate.description)}" ${candidate.id === plugin.id ? 'selected' : ''}>${escapeHtml(candidate.label)}</option>`).join('')
+      const options = this.plugins.forFormat(format).map(candidate => `<option value="${escapeHtml(candidate.id)}" data-description="${escapeHtml(candidate.description)}" ${candidate.id === plugin.id
+        ? 'selected'
+        : ''}>${escapeHtml(candidate.label)}</option>`).join('')
       saved = original.length - compressed.length
-      const savings = saved > 0 ? `${formatBytes(saved, 'decimal', 1)} smaller (${(saved / original.length * 100).toFixed(1)}%)` : 'No size reduction — original retained'
+      const savings = saved > 0
+        ? `${formatBytes(saved, 'decimal', 1)} smaller (${(saved / original.length * 100).toFixed(1)}%)`
+        : 'No size reduction — original retained'
       const originalUrl = imageUrl(original)
       const compressedUrl = imageUrl(compressed)
       panel.webview.html = `<!DOCTYPE html>
@@ -190,7 +214,13 @@ figure { margin: 0; min-width: 0; background: var(--vscode-editor-background); }
         }
         catch (error) {
           if (!closed) {
-            await panel.webview.postMessage({ type: 'compressionResult', plugin: plugin.id, text: error instanceof Error ? error.message : String(error) })
+            await panel.webview.postMessage({
+              type: 'compressionResult',
+              plugin: plugin.id,
+              text: error instanceof Error
+                ? error.message
+                : String(error),
+            })
           }
         }
         finally { running = false; activeJob = undefined }
@@ -201,10 +231,18 @@ figure { margin: 0; min-width: 0; background: var(--vscode-editor-background); }
       try {
         const target = await this.save(uri, original, compressed)
         if (target) { finished = true }
-        await panel.webview.postMessage({ type: 'saveResult', saved: !!target, text: target ? `Saved: ${target.toString(true)}` : 'Save cancelled. The original has not been changed.' })
+        await panel.webview.postMessage({
+          type: 'saveResult',
+          saved: !!target,
+          text: target
+            ? `Saved: ${target.toString(true)}`
+            : 'Save cancelled. The original has not been changed.',
+        })
       }
       catch (error) {
-        const text = error instanceof Error ? error.message : String(error)
+        const text = error instanceof Error
+          ? error.message
+          : String(error)
         await panel.webview.postMessage({ type: 'saveResult', saved: false, text })
         void vscode.window.showErrorMessage(`Asset Meter could not save the image: ${text}`)
       }
@@ -221,10 +259,30 @@ figure { margin: 0; min-width: 0; background: var(--vscode-editor-background); }
     if (behavior === 'saveAs' || behavior === 'overwrite') { mode = behavior }
     else {
       const choice = await vscode.window.showQuickPick([
-        { label: 'Save As — Allow Once', mode: 'saveAs' as const, remember: false, description: 'Choose a new file; keep the original' },
-        { label: 'Save As — Always Allow', mode: 'saveAs' as const, remember: true, description: 'Remember Save As for future Save Result clicks' },
-        { label: 'Overwrite Original — Allow Once', mode: 'overwrite' as const, remember: false, description: 'Replace this original after reviewing the comparison' },
-        { label: 'Overwrite Original — Always Allow', mode: 'overwrite' as const, remember: true, description: 'Remember overwrite for future Save Result clicks' },
+        {
+          label: 'Save As — Allow Once',
+          mode: 'saveAs' as const,
+          remember: false,
+          description: 'Choose a new file; keep the original',
+        },
+        {
+          label: 'Save As — Always Allow',
+          mode: 'saveAs' as const,
+          remember: true,
+          description: 'Remember Save As for future Save Result clicks',
+        },
+        {
+          label: 'Overwrite Original — Allow Once',
+          mode: 'overwrite' as const,
+          remember: false,
+          description: 'Replace this original after reviewing the comparison',
+        },
+        {
+          label: 'Overwrite Original — Always Allow',
+          mode: 'overwrite' as const,
+          remember: true,
+          description: 'Remember overwrite for future Save Result clicks',
+        },
       ], { title: 'Save compressed image', placeHolder: 'Choose how to save. Always Allow remembers the action in User Settings.' })
       if (!choice) { return }
       mode = choice.mode; remember = choice.remember
@@ -233,7 +291,11 @@ figure { margin: 0; min-width: 0; background: var(--vscode-editor-background); }
     if (mode === 'saveAs') {
       const selected = await vscode.window.showSaveDialog({
         defaultUri: vscode.Uri.joinPath(uri, '..', compressedName(uri.path)),
-        filters: { Images: [posix.extname(uri.path).slice(1)] },
+        filters: {
+          Images: [
+            posix.extname(uri.path).slice(1),
+          ],
+        },
         saveLabel: 'Save Compressed Image',
       })
       if (!selected) { return }

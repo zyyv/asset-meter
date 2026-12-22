@@ -30,7 +30,9 @@ if (previous?.saved && previous.resultId === resultId) {
   discard.textContent = 'Close'
 }
 // Header validation cannot detect all damaged pixel data. Decode before allowing a save.
-Promise.all([...document.querySelectorAll('.pair img')].map(image => image.decode())).then(() => {
+Promise.all([
+  ...document.querySelectorAll('.pair img'),
+].map(image => image.decode())).then(() => {
   previewReady = true
   vscode.postMessage({ type: 'previewReady', resultId })
   setBusy(busy)
@@ -68,7 +70,9 @@ zoom.addEventListener('change', () => document.body.classList.toggle('actual', z
 document.getElementById('split').addEventListener('input', (event) => {
   document.getElementById('after-overlay').style.clipPath = `inset(0 0 0 ${event.target.value}%)`
 })
-const canvases = [...document.querySelectorAll('.pair .canvas')]
+const canvases = [
+  ...document.querySelectorAll('.pair .canvas'),
+]
 for (const canvas of canvases) {
   canvas.addEventListener('scroll', () => {
     for (const other of canvases) {

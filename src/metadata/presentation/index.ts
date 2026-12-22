@@ -8,7 +8,9 @@ const presentations = new WeakMap<AssetMetadata, MetadataPresentation>()
 
 function combine(make?: string, model?: string): string | undefined {
   if (!model) { return make }
-  return make && !model.toLowerCase().includes(make.toLowerCase()) ? `${make} ${model}` : model
+  return make && !model.toLowerCase().includes(make.toLowerCase())
+    ? `${make} ${model}`
+    : model
 }
 
 export function metadataPresentation(metadata: AssetMetadata): MetadataPresentation {
@@ -22,21 +24,43 @@ export function metadataPresentation(metadata: AssetMetadata): MetadataPresentat
   const pick = (...keys: string[]) => keys.map(key => raw.get(key)).find(Boolean)
   const add = (key: string, value: string | undefined, sources = [key]) => {
     for (const source of sources) { consumed.add(source) }
-    if (value) { fields.push({ key, label: fieldLabel(key), value }) }
+    if (value) {
+      fields.push({
+        key,
+        label: fieldLabel(key),
+        value,
+      })
+    }
     return value
   }
-  const formatted = (key: string) => { const value = raw.get(key); return value ? formatMetadataValue(key, value) : undefined }
+  const formatted = (key: string) => {
+    const value = raw.get(key); return value
+      ? formatMetadataValue(key, value)
+      : undefined
+  }
 
   const camera = add('Camera', combine(pick('Make'), pick('Model')), ['Make', 'Model'])
   add('Lens', combine(pick('LensMake'), pick('LensModel')), ['LensMake', 'LensModel'])
   const createdDate = formatted('CreateDate')
   const modifiedDate = formatted('ModifyDate')
   const capturedDate = formatted('DateTimeOriginal') ?? createdDate
-  add('Captured', capturedDate ? [capturedDate, pick('OffsetTimeOriginal')].filter(Boolean).join(' ') : undefined, ['DateTimeOriginal', 'OffsetTimeOriginal'])
+  add('Captured', capturedDate
+    ? [
+        capturedDate,
+        pick('OffsetTimeOriginal'),
+      ].filter(Boolean).join(' ')
+    : undefined, ['DateTimeOriginal', 'OffsetTimeOriginal'])
   const width = numeric(pick('ImageWidth', 'ExifImageWidth'))
   const height = numeric(pick('ImageHeight', 'ExifImageHeight'))
   if (width && height && width > 0 && height > 0) {
-    add('Dimensions', `${formatNumber(width)} × ${formatNumber(height)} px${width * height >= 1_000_000 ? ` · ${decimal(width * height / 1_000_000, 1)} MP` : ''}`, ['ImageWidth', 'ExifImageWidth', 'ImageHeight', 'ExifImageHeight'])
+    add('Dimensions', `${formatNumber(width)} × ${formatNumber(height)} px${width * height >= 1_000_000
+      ? ` · ${decimal(width * height / 1_000_000, 1)} MP`
+      : ''}`, [
+      'ImageWidth',
+      'ExifImageWidth',
+      'ImageHeight',
+      'ExifImageHeight',
+    ])
   }
   // Some cameras store only logarithmic APEX values. Prefer the actual
   // exposure time and f-number when both representations are present.
@@ -62,17 +86,29 @@ export function metadataPresentation(metadata: AssetMetadata): MetadataPresentat
   add('WhiteBalance', formatted('WhiteBalance'))
   add('Flash', formatted('Flash'))
   add('ColorSpace', formatted('ColorSpace'))
-  const compensationKey = raw.has('ExposureCompensation') ? 'ExposureCompensation' : 'ExposureBiasValue'
+  const compensationKey = raw.has('ExposureCompensation')
+    ? 'ExposureCompensation'
+    : 'ExposureBiasValue'
   add('ExposureCompensation', formatted(compensationKey), ['ExposureCompensation', 'ExposureBiasValue'])
   add('Orientation', formatted('Orientation'))
   const rating = numeric(pick('Rating'))
-  add('Rating', rating && rating > 0 ? `${Math.min(5, rating)} / 5` : undefined)
-  add('CreateDate', createdDate === capturedDate ? undefined : createdDate)
-  add('ModifyDate', modifiedDate === capturedDate ? undefined : modifiedDate)
+  add('Rating', rating && rating > 0
+    ? `${Math.min(5, rating)} / 5`
+    : undefined)
+  add('CreateDate', createdDate === capturedDate
+    ? undefined
+    : createdDate)
+  add('ModifyDate', modifiedDate === capturedDate
+    ? undefined
+    : modifiedDate)
   add('Latitude', coordinate(pick('latitude', 'GPSLatitude'), pick('GPSLatitudeRef'), true), ['latitude', 'GPSLatitude', 'GPSLatitudeRef'])
   add('Longitude', coordinate(pick('longitude', 'GPSLongitude'), pick('GPSLongitudeRef'), false), ['longitude', 'GPSLongitude', 'GPSLongitudeRef'])
   const altitude = numeric(pick('GPSAltitude'))
-  add('Altitude', altitude === undefined ? undefined : `${formatNumber(/below|^1$/i.test(pick('GPSAltitudeRef') ?? '') ? -Math.abs(altitude) : altitude)} m`, ['GPSAltitude', 'GPSAltitudeRef'])
+  add('Altitude', altitude === undefined
+    ? undefined
+    : `${formatNumber(/below|^1$/i.test(pick('GPSAltitudeRef') ?? '')
+      ? -Math.abs(altitude)
+      : altitude)} m`, ['GPSAltitude', 'GPSAltitudeRef'])
 
   const seen = new Set(fields.map(field => `${field.label}\0${field.value}`))
   for (const field of entries) {
@@ -85,7 +121,10 @@ export function metadataPresentation(metadata: AssetMetadata): MetadataPresentat
     fields.push({ key: field.name, label, value })
   }
 
-  const summary = summarizeMetadata(fields, { photo: !!(camera || shutter), compensation: numeric(raw.get(compensationKey)) })
+  const summary = summarizeMetadata(fields, {
+    photo: !!(camera || shutter),
+    compensation: numeric(raw.get(compensationKey)),
+  })
   const result = { fields, ...summary }
   presentations.set(metadata, result)
   return result

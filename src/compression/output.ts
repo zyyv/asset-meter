@@ -16,7 +16,9 @@ export async function saveCompressedCopy(source: vscode.Uri, bytes: Uint8Array, 
     await vscode.workspace.fs.writeFile(temporary, bytes)
     for (let suffix = 1; suffix <= 10_000; suffix++) {
       signal.throwIfAborted()
-      const target = vscode.Uri.joinPath(source, '..', `${stem}${suffix === 1 ? '' : `-${suffix}`}${extension}`)
+      const target = vscode.Uri.joinPath(source, '..', `${stem}${suffix === 1
+        ? ''
+        : `-${suffix}`}${extension}`)
       try {
         await vscode.workspace.fs.copy(temporary, target, { overwrite: false })
         return target

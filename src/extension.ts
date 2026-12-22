@@ -40,7 +40,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
   const svgPreview = new SvgPreview(output)
   const readPatchStatus = () => getNativePatchStatus(vscode.env.appRoot).catch((error) => {
     output.error('Failed to read native Explorer patch status.', error)
-    return { installed: false, needsUpgrade: false, appliedAt: 0, reason: error instanceof Error ? error.message : String(error) }
+    return {
+      installed: false,
+      needsUpgrade: false,
+      appliedAt: 0,
+      reason: error instanceof Error
+        ? error.message
+        : String(error),
+    }
   })
   const patchStatus = await readPatchStatus()
   // Written program files take effect only in a freshly started extension host.
@@ -63,7 +70,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
   const pending = new Map<string, vscode.Uri>()
   const flush = () => {
     timer = undefined
-    const uris = [...pending.values()]
+    const uris = [
+      ...pending.values(),
+    ]
     pending.clear()
     if (uris.length) { refresh(uris) }
   }
@@ -169,7 +178,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
       }
       catch (error) {
         output.error('Native Explorer patch installation failed.', error)
-        void vscode.window.showErrorMessage(`Asset Meter patch installation failed: ${error instanceof Error ? error.message : String(error)}`)
+        void vscode.window.showErrorMessage(`Asset Meter patch installation failed: ${error instanceof Error
+          ? error.message
+          : String(error)}`)
       }
     }),
     vscode.commands.registerCommand('assetMeter.restoreNativePatch', async () => {
@@ -182,20 +193,26 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
       }
       catch (error) {
         output.error('Native Explorer patch restoration failed.', error)
-        void vscode.window.showErrorMessage(`Asset Meter patch restoration failed: ${error instanceof Error ? error.message : String(error)}`)
+        void vscode.window.showErrorMessage(`Asset Meter patch restoration failed: ${error instanceof Error
+          ? error.message
+          : String(error)}`)
       }
     }),
     vscode.commands.registerCommand('assetMeter.toggleDisplayMode', async () => {
       const uri = vscode.window.activeTextEditor?.document.uri ?? vscode.workspace.workspaceFolders?.[0]?.uri
       const config = vscode.workspace.getConfiguration('assetMeter', uri)
-      const mode = config.get('displayMode', 'always') === 'always' ? 'hover' : 'always'
+      const mode = config.get('displayMode', 'always') === 'always'
+        ? 'hover'
+        : 'always'
       const target = config.inspect('displayMode')?.workspaceFolderValue !== undefined
         ? vscode.ConfigurationTarget.WorkspaceFolder
         : vscode.workspace.workspaceFolders?.length
           ? vscode.ConfigurationTarget.Workspace
           : vscode.ConfigurationTarget.Global
       await config.update('displayMode', mode, target)
-      vscode.window.setStatusBarMessage(`Asset Meter: ${mode === 'always' ? 'Always show sizes' : 'Show sizes on row hover'}`, 2500)
+      vscode.window.setStatusBarMessage(`Asset Meter: ${mode === 'always'
+        ? 'Always show sizes'
+        : 'Show sizes on row hover'}`, 2500)
     }),
     new vscode.Disposable(() => { if (timer) { clearTimeout(timer) } pending.clear() }),
   )
@@ -210,7 +227,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
     ).then((action) => { if (action) { void vscode.commands.executeCommand('assetMeter.installNativePatch') } })
   }
   return {
-    getSize: async uri => service.isExcluded(uri) || !service.settings(uri).enabled ? undefined : service.measure(uri),
+    getSize: async uri => service.isExcluded(uri) || !service.settings(uri).enabled
+      ? undefined
+      : service.measure(uri),
     registerCompressionPlugin: plugin => compression.plugins.register(plugin),
   }
 }

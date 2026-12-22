@@ -2,7 +2,14 @@ import type { MetadataSource } from './source'
 import { parseExif, parseSidecar } from './exifr'
 import { SegmentBudget } from './source'
 
-const metadataChunks = new Set(['IHDR', 'eXIf', 'iCCP', 'tEXt', 'zTXt', 'iTXt'])
+const metadataChunks = new Set([
+  'IHDR',
+  'eXIf',
+  'iCCP',
+  'tEXt',
+  'zTXt',
+  'iTXt',
+])
 
 function textChunk(data: Buffer, kind: string, budget: SegmentBudget): { key: string, value: Buffer } {
   const separator = data.indexOf(0)
@@ -23,7 +30,10 @@ function textChunk(data: Buffer, kind: string, budget: SegmentBudget): { key: st
     if (languageEnd < 0 || translatedEnd < 0) { throw new Error('Invalid PNG text header.') }
     value = value.subarray(translatedEnd + 1)
   }
-  return { key, value: budget.decode(value, compressed) }
+  return {
+    key,
+    value: budget.decode(value, compressed),
+  }
 }
 
 export async function parsePng({ read, size }: MetadataSource): Promise<Record<string, unknown>> {
@@ -43,7 +53,11 @@ export async function parsePng({ read, size }: MetadataSource): Promise<Record<s
       if (kind === 'IHDR') {
         if (length !== 13) { throw new Error('Invalid PNG header.') }
         budget.decode(data)
-        output.ihdr = { ImageWidth: data.readUInt32BE(0), ImageHeight: data.readUInt32BE(4), BitDepth: data[8] }
+        output.ihdr = {
+          ImageWidth: data.readUInt32BE(0),
+          ImageHeight: data.readUInt32BE(4),
+          BitDepth: data[8],
+        }
       }
       else if (kind === 'eXIf') { Object.assign(output, await parseExif(budget.decode(data))) }
       else if (kind === 'iCCP') {
@@ -54,7 +68,11 @@ export async function parsePng({ read, size }: MetadataSource): Promise<Record<s
       else {
         const { key, value } = textChunk(data, kind, budget)
         if (key === 'XML:com.adobe.xmp') { output.xmp = await parseSidecar(value, 'xmp') }
-        else { text[key] = value.toString(kind === 'iTXt' ? 'utf8' : 'latin1') }
+        else {
+          text[key] = value.toString(kind === 'iTXt'
+            ? 'utf8'
+            : 'latin1')
+        }
       }
     }
     offset += length + 12

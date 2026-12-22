@@ -4,8 +4,12 @@ export const formatNumber = (value: number): string => numberFormat.format(value
 export function numeric(value?: string): number | undefined {
   if (!value?.trim()) { return undefined }
   const parts = value.trim().split('/')
-  const result = parts.length === 2 ? Number(parts[0]) / Number(parts[1]) : Number(value)
-  return Number.isFinite(result) ? result : undefined
+  const result = parts.length === 2
+    ? Number(parts[0]) / Number(parts[1])
+    : Number(value)
+  return Number.isFinite(result)
+    ? result
+    : undefined
 }
 
 export function decimal(value: number, places = 2): string { return String(Number(value.toFixed(places))) }
@@ -24,11 +28,25 @@ export function coordinate(value: string | undefined, reference: string | undefi
   }
   if (number === undefined || Math.abs(number) > (latitude ? 90 : 180)) { return undefined }
   const negative = number < 0 || /^(?:S|W|South|West)$/i.test(reference ?? '')
-  return `${decimal(Math.abs(number), 6)}° ${latitude ? negative ? 'S' : 'N' : negative ? 'W' : 'E'}`
+  return `${decimal(Math.abs(number), 6)}° ${latitude
+    ? negative ? 'S' : 'N'
+    : negative ? 'W' : 'E'}`
 }
 
-const colorSpaces = new Map([['1', 'sRGB'], ['2', 'Adobe RGB'], ['65535', 'Uncalibrated']])
-const orientations = new Map([['2', 'Mirrored horizontally'], ['3', 'Rotated 180°'], ['4', 'Mirrored vertically'], ['5', 'Mirrored and rotated 270°'], ['6', 'Rotated 90° CW'], ['7', 'Mirrored and rotated 90°'], ['8', 'Rotated 90° CCW']])
+const colorSpaces = new Map([
+  ['1', 'sRGB'],
+  ['2', 'Adobe RGB'],
+  ['65535', 'Uncalibrated'],
+])
+const orientations = new Map([
+  ['2', 'Mirrored horizontally'],
+  ['3', 'Rotated 180°'],
+  ['4', 'Mirrored vertically'],
+  ['5', 'Mirrored and rotated 270°'],
+  ['6', 'Rotated 90° CW'],
+  ['7', 'Mirrored and rotated 90°'],
+  ['8', 'Rotated 90° CCW'],
+])
 const dates = new Set(['DateTimeOriginal', 'CreateDate', 'ModifyDate'])
 
 export function formatMetadataValue(key: string, value: string): string {
@@ -37,11 +55,17 @@ export function formatMetadataValue(key: string, value: string): string {
     const denominator = Math.round(1 / number)
     return number < 1 && Math.abs(1 / number - denominator) < 0.01
       ? `1/${denominator} s`
-      : `${decimal(number, number < 0.01 ? 6 : 2)} s`
+      : `${decimal(number, number < 0.01
+        ? 6
+        : 2)} s`
   }
   if (key === 'FNumber' && number !== undefined && number > 0) { return `f/${decimal(number)}` }
   if ((key === 'FocalLength' || key === 'FocalLengthIn35mmFormat') && number !== undefined) { return `${decimal(number)} mm` }
-  if ((key === 'ExposureCompensation' || key === 'ExposureBiasValue') && number !== undefined) { return `${number > 0 ? '+' : ''}${decimal(number)} EV` }
+  if ((key === 'ExposureCompensation' || key === 'ExposureBiasValue') && number !== undefined) {
+    return `${number > 0
+      ? '+'
+      : ''}${decimal(number)} EV`
+  }
   if (key === 'SubjectDistance' && number !== undefined) {
     return number > 0
       ? `${decimal(number)} m`
@@ -56,7 +80,11 @@ export function formatMetadataValue(key: string, value: string): string {
   if (key === 'MaxApertureValue' && number !== undefined) { return `f/${decimal(2 ** (number / 2), 1)}` }
   if (key === 'ColorSpace') { return colorSpaces.get(value) ?? value }
   if (key === 'Flash') {
-    if (number !== undefined) { return (number & 1) === 1 ? 'Fired' : 'Off' }
+    if (number !== undefined) {
+      return (number & 1) === 1
+        ? 'Fired'
+        : 'Off'
+    }
     if (/did not fire|not fired|^off$/i.test(value)) { return 'Off' }
     if (/fired|^on$/i.test(value)) { return 'Fired' }
   }

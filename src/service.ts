@@ -79,8 +79,15 @@ export class SizeService implements vscode.Disposable {
       ? 'disabled'
       : matcher.isExcluded(relativePath)
         ? 'excluded'
-        : matcher.matches(relativePath) ? 'included' : 'include-not-matched-or-negated'
-    return { matched: reason === 'included', reason, relativePath, workspace: root.uri.toString() }
+        : matcher.matches(relativePath)
+          ? 'included'
+          : 'include-not-matched-or-negated'
+    return {
+      matched: reason === 'included',
+      reason,
+      relativePath,
+      workspace: root.uri.toString(),
+    }
   }
 
   async measure(uri: vscode.Uri): Promise<Metrics> {
@@ -110,7 +117,9 @@ export class SizeService implements vscode.Disposable {
       for (const uri of uris) { this.scanner.invalidate(uri.toString()) }
     }
     else { this.scanner.invalidate() }
-    this.changes.fire(uris ? [...uris] : undefined)
+    this.changes.fire(uris
+      ? [...uris]
+      : undefined)
   }
 
   dispose(): void {

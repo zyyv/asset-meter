@@ -69,14 +69,18 @@ export class SvgPreview implements vscode.Disposable {
       finally { this.opening = undefined }
     }).catch((error: unknown) => {
       this.log.error(`Failed to open SVG: ${uri.toString()}`, error)
-      void vscode.window.showErrorMessage(`Asset Meter could not open SVG: ${error instanceof Error ? error.message : String(error)}`)
+      void vscode.window.showErrorMessage(`Asset Meter could not open SVG: ${error instanceof Error
+        ? error.message
+        : String(error)}`)
     })
     return this.task
   }
 
   private mode(uri: vscode.Uri): SvgOpenMode {
     const mode = vscode.workspace.getConfiguration('assetMeter', uri).get<string>('svgOpenMode', 'both')
-    return mode === 'image' || mode === 'code' ? mode : 'both'
+    return mode === 'image' || mode === 'code'
+      ? mode
+      : 'both'
   }
 
   private async show(uri: vscode.Uri, editor: vscode.TextEditor | undefined, request: number): Promise<void> {
@@ -84,9 +88,13 @@ export class SvgPreview implements vscode.Disposable {
     if (this.disposed || request !== this.request) { return }
     const mode = this.mode(uri)
     const activeGroup = vscode.window.tabGroups.activeTabGroup
-    const sourceGroup = this.sourceGroup && vscode.window.tabGroups.all.includes(this.sourceGroup) ? this.sourceGroup : undefined
+    const sourceGroup = this.sourceGroup && vscode.window.tabGroups.all.includes(this.sourceGroup)
+      ? this.sourceGroup
+      : undefined
     const column = editor?.viewColumn ?? activeGroup.viewColumn
-    const sourceColumn = this.panel?.viewColumn === column && sourceGroup ? sourceGroup.viewColumn : column
+    const sourceColumn = this.panel?.viewColumn === column && sourceGroup
+      ? sourceGroup.viewColumn
+      : column
     this.document = document
     if (mode === 'code') {
       this.panel?.dispose()
@@ -96,13 +104,17 @@ export class SvgPreview implements vscode.Disposable {
 
     const tab = activeGroup.activeTab
     if (mode === 'both') {
-      const source = editor?.viewColumn === sourceColumn ? editor : await vscode.window.showTextDocument(document, { viewColumn: sourceColumn, preview: true })
+      const source = editor?.viewColumn === sourceColumn
+        ? editor
+        : await vscode.window.showTextDocument(document, { viewColumn: sourceColumn, preview: true })
       if (this.disposed || request !== this.request) { return }
       this.sourceGroup = vscode.window.tabGroups.all.find(group => group.viewColumn === source.viewColumn)
     }
     if (!this.panel) {
       const panel = vscode.window.createWebviewPanel('assetMeter.svgPreview', 'SVG Preview', {
-        viewColumn: mode === 'both' ? vscode.ViewColumn.Beside : sourceColumn,
+        viewColumn: mode === 'both'
+          ? vscode.ViewColumn.Beside
+          : sourceColumn,
         preserveFocus: mode === 'both',
       }, { enableScripts: false, localResourceRoots: [] })
       this.panel = panel
@@ -116,7 +128,9 @@ export class SvgPreview implements vscode.Disposable {
     else {
       const previewColumn = mode === 'image'
         ? sourceColumn
-        : this.panel.viewColumn === this.sourceGroup?.viewColumn ? vscode.ViewColumn.Beside : this.panel.viewColumn
+        : this.panel.viewColumn === this.sourceGroup?.viewColumn
+          ? vscode.ViewColumn.Beside
+          : this.panel.viewColumn
       this.panel.reveal(previewColumn, mode === 'both')
     }
     this.render()

@@ -1,4 +1,20 @@
-export const previewImageExtensions = ['jpg', 'jpeg', 'jpe', 'png', 'webp', 'gif', 'avif', 'svg', 'ico', 'bmp', 'tif', 'tiff', 'heic', 'heif', 'iiq']
+export const previewImageExtensions = [
+  'jpg',
+  'jpeg',
+  'jpe',
+  'png',
+  'webp',
+  'gif',
+  'avif',
+  'svg',
+  'ico',
+  'bmp',
+  'tif',
+  'tiff',
+  'heic',
+  'heif',
+  'iiq',
+]
 
 const previewPattern = new RegExp(`\\.(?:${previewImageExtensions.join('|')})$`, 'i')
 const metadataPattern = /\.(?:jpe?g|jpe|png|webp|tiff?|heic|heif|avif|iiq)$/i

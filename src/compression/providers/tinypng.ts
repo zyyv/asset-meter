@@ -55,7 +55,11 @@ export function createTinyPngPlugin(request: typeof fetch = fetch, timeoutMs = 1
           redirect: 'error' as const,
         }
         try {
-          const uploaded = await request(`${apiOrigin}/shrink`, { ...options, method: 'POST', body: Uint8Array.from(bytes) })
+          const uploaded = await request(`${apiOrigin}/shrink`, {
+            ...options,
+            method: 'POST',
+            body: Uint8Array.from(bytes),
+          })
           await checkResponse(uploaded)
           await uploaded.body?.cancel()
           const location = uploaded.headers.get('location')
@@ -75,7 +79,10 @@ export function createTinyPngPlugin(request: typeof fetch = fetch, timeoutMs = 1
         }
         finally { clearTimeout(timeout) }
       })()
-      return { result, cancel: () => controller.abort(new Error('Compression cancelled.')) }
+      return {
+        result,
+        cancel: () => controller.abort(new Error('Compression cancelled.')),
+      }
     },
   }
 }

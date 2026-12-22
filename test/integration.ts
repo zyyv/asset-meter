@@ -19,7 +19,10 @@ export async function run(): Promise<void> {
     description: 'Local test plugin',
     formats: ['png'] as const,
     describe: () => 'Test PNG',
-    compress: ({ bytes }: { bytes: Uint8Array }) => ({ result: Promise.resolve(bytes), cancel: () => {} }),
+    compress: ({ bytes }: { bytes: Uint8Array }) => ({
+      result: Promise.resolve(bytes),
+      cancel: () => {},
+    }),
   }
   const registration = api.registerCompressionPlugin(plugin)
   assert.throws(() => api.registerCompressionPlugin(plugin), /already registered/)
@@ -65,9 +68,13 @@ export async function run(): Promise<void> {
     assert.equal(await api.getSize(vscode.Uri.joinPath(assets, 'node_modules', 'skip.png')), undefined)
 
     const native = await decorations.provideFileDecoration(assets, cancellation.token)
-    assert.equal(native?.badge, patched ? '\u2063\u20603 files · 2.3 KB\u2063' : compactSizeBadge(2305, 'decimal'))
+    assert.equal(native?.badge, patched
+      ? '\u2063\u20603 files · 2.3 KB\u2063'
+      : compactSizeBadge(2305, 'decimal'))
     assert.match(native?.tooltip ?? '', /Files: 3/)
-    assert.equal((await decorations.provideFileDecoration(logo, cancellation.token))?.badge, patched ? '\u2063\u20601.5 KB\u2063' : compactSizeBadge(1536, 'decimal'))
+    assert.equal((await decorations.provideFileDecoration(logo, cancellation.token))?.badge, patched
+      ? '\u2063\u20601.5 KB\u2063'
+      : compactSizeBadge(1536, 'decimal'))
     assert.equal(await decorations.provideFileDecoration(vscode.Uri.joinPath(assets, 'nested', 'readme.txt'), cancellation.token), undefined)
 
     assert.equal(extension.packageJSON.contributes.views, undefined, 'No additional Explorer panel is contributed')

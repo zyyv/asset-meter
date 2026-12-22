@@ -10,14 +10,18 @@ const state = vi.hoisted(() => ({
 }))
 
 vi.mock('vscode', () => ({
-  Uri: { joinPath: (uri: vscode.Uri, part: string) => new URL(part, `${uri.toString()}/`) },
+  Uri: {
+    joinPath: (uri: vscode.Uri, part: string) => new URL(part, `${uri.toString()}/`),
+  },
   ViewColumn: { Active: -1 },
   window: {
     createWebviewPanel: vi.fn(() => ({
       dispose: state.dispose,
       onDidDispose: (listener: () => void) => {
         state.closed.add(listener)
-        return { dispose: () => state.closed.delete(listener) }
+        return {
+          dispose: () => state.closed.delete(listener),
+        }
       },
       webview: {
         cspSource: 'https://*.vscode-cdn.net',
@@ -26,7 +30,9 @@ vi.mock('vscode', () => ({
         set html(value: string) { state.html = value },
         onDidReceiveMessage: (listener: (message: unknown) => void) => {
           state.messages.add(listener)
-          return { dispose: () => state.messages.delete(listener) }
+          return {
+            dispose: () => state.messages.delete(listener),
+          }
         },
       },
     })),
@@ -34,7 +40,10 @@ vi.mock('vscode', () => ({
 }))
 
 function file(path = '/workspace/assets/hero.png'): vscode.Uri {
-  return { path, toString: () => `file://${path}` } as vscode.Uri
+  return {
+    path,
+    toString: () => `file://${path}`,
+  } as vscode.Uri
 }
 
 function send(message: unknown): void {

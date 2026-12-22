@@ -18,7 +18,9 @@ vi.mock('vscode', async () => {
     ...base,
     FileSystemError,
     ProgressLocation: { Notification: 15 },
-    commands: { executeCommand: vi.fn() },
+    commands: {
+      executeCommand: vi.fn(),
+    },
     window: {
       ...base.window,
       showQuickPick: vi.fn(),
@@ -28,7 +30,12 @@ vi.mock('vscode', async () => {
     },
     workspace: {
       ...base.workspace,
-      fs: { ...base.workspace.fs, writeFile: vi.fn(), copy: vi.fn(), delete: vi.fn() },
+      fs: {
+        ...base.workspace.fs,
+        writeFile: vi.fn(),
+        copy: vi.fn(),
+        delete: vi.fn(),
+      },
     },
   }
 })
@@ -37,7 +44,12 @@ const files = new Map<string, Uint8Array>()
 const listeners = new Set<() => void>()
 const report = vi.fn()
 const refreshed = vi.fn()
-const log: Logger = { info: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() }
+const log: Logger = {
+  info: vi.fn(),
+  debug: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+}
 let cancelled = false
 let png: Uint8Array
 let webp: Uint8Array
@@ -62,12 +74,23 @@ beforeEach(async () => {
     formats: ['png', 'jpeg', 'webp'],
     outputFormats: ['jpeg', 'png', 'webp'],
     describe: () => 'Test',
-    compress: input => ({ result: Promise.resolve(input.outputFormat === 'jpeg' ? jpeg : input.outputFormat === 'png' ? png : webp), cancel() {} }),
+    compress: input => ({
+      result: Promise.resolve(input.outputFormat === 'jpeg'
+        ? jpeg
+        : input.outputFormat === 'png'
+          ? png
+          : webp),
+      cancel() {},
+    }),
   })
-  batch = new BatchImageCompression({ extensionUri: image('extension') } as vscode.ExtensionContext, executor, refreshed, log)
+  batch = new BatchImageCompression({
+    extensionUri: image('extension'),
+  } as vscode.ExtensionContext, executor, refreshed, log)
   vi.mocked(vscode.window.showQuickPick).mockImplementation(async (items) => {
     const choices = await items
-    return (choices[0]?.label === 'Keep original format' ? choices.find(choice => choice.label === 'WebP') : choices[0]) as never
+    return (choices[0]?.label === 'Keep original format'
+      ? choices.find(choice => choice.label === 'WebP')
+      : choices[0]) as never
   })
   vi.mocked(vscode.window.showInputBox).mockResolvedValue('75')
   vi.mocked(vscode.window.withProgress).mockImplementation(async (_options, task) => task({ report }, {
@@ -75,7 +98,9 @@ beforeEach(async () => {
     onCancellationRequested: (listener) => {
       const notify = () => listener(undefined)
       listeners.add(notify)
-      return { dispose: () => { listeners.delete(notify) } }
+      return {
+        dispose: () => { listeners.delete(notify) },
+      }
     },
   }))
   vi.mocked(vscode.window.showInformationMessage).mockResolvedValue(undefined)
@@ -83,7 +108,12 @@ beforeEach(async () => {
   vi.mocked(vscode.workspace.fs.stat).mockImplementation(async (uri) => {
     const bytes = files.get(uri.toString())
     if (!bytes) { throw new vscode.FileSystemError('FileNotFound') }
-    return { type: vscode.FileType.File, size: bytes.length, ctime: 0, mtime: 0 }
+    return {
+      type: vscode.FileType.File,
+      size: bytes.length,
+      ctime: 0,
+      mtime: 0,
+    }
   })
   vi.mocked(vscode.workspace.fs.readFile).mockImplementation(async uri => files.get(uri.toString())!)
   vi.mocked(vscode.workspace.fs.writeFile).mockImplementation(async (uri, bytes) => { files.set(uri.toString(), Uint8Array.from(bytes)) })
@@ -107,13 +137,19 @@ function addImages(count: number) {
 
 it('saves converted copies in bounded batches, deduplicates selection and reports complete progress', async () => {
   const uris = addImages(5)
-  await batch.compress([...uris, uris[0]!, image('notes.txt')])
+  await batch.compress([
+    ...uris,
+    uris[0]!,
+    image('notes.txt'),
+  ])
   expect(refreshed).toHaveBeenCalledTimes(5)
   for (let index = 0; index < 5; index++) {
     expect(files.get(image(`image-${index}.png`).toString())).toEqual(png)
     expect(files.get(image(`image-${index}.compressed.webp`).toString())).toEqual(webp)
   }
-  expect([...files.keys()].some(key => key.includes('.asset-meter-'))).toBe(false)
+  expect([
+    ...files.keys(),
+  ].some(key => key.includes('.asset-meter-'))).toBe(false)
   expect(vi.mocked(log.info).mock.calls.filter(([text]) => /Batch \d\/3/.test(text))).toHaveLength(3)
   expect(report.mock.calls.at(-1)![0].message).toContain('5/5 · 5 saved')
   expect(report.mock.calls.reduce((sum, [update]) => sum + (update.increment ?? 0), 0)).toBeCloseTo(100)
@@ -127,7 +163,10 @@ it('reads only admitted images, cancels active workers and never reads the queue
   plugin.compress = () => {
     let reject!: (error: Error) => void
     const result = new Promise<Uint8Array>((_resolve, fail) => { reject = fail })
-    return { result, cancel: () => { cancelEncoder(); reject(new Error('Compression cancelled.')) } }
+    return {
+      result,
+      cancel: () => { cancelEncoder(); reject(new Error('Compression cancelled.')) },
+    }
   }
   const running = batch.compress(uris)
   await vi.waitFor(() => expect(vscode.workspace.fs.readFile).toHaveBeenCalledTimes(2))
@@ -151,12 +190,17 @@ it('continues after corrupt input and write failures, logging failures and accur
   expect(refreshed).toHaveBeenCalledTimes(2)
   expect(report.mock.calls.at(-1)![0].message).toContain('4/4 · 2 saved · 0 skipped · 2 failed')
   expect(vscode.window.showWarningMessage).toHaveBeenCalledWith(expect.stringContaining('Finished: 2 saved, 0 skipped, 2 failed'), 'Show Logs')
-  expect([...files.keys()].some(key => key.includes('.asset-meter-'))).toBe(false)
+  expect([
+    ...files.keys(),
+  ].some(key => key.includes('.asset-meter-'))).toBe(false)
 })
 
 it('skips same-format results without savings and does not publish copies', async () => {
   const uris = addImages(2)
-  executor.plugins.get('test').compress = () => ({ result: Promise.resolve(png), cancel() {} })
+  executor.plugins.get('test').compress = () => ({
+    result: Promise.resolve(png),
+    cancel() {},
+  })
   vi.mocked(vscode.window.showQuickPick).mockImplementation(async (items) => {
     const options = await items
     return options[0] as never
@@ -177,7 +221,10 @@ it('picker cancellation has no effects and disposal aborts a running batch', asy
   executor.plugins.get('test').compress = () => {
     let reject!: (error: Error) => void
     const result = new Promise<Uint8Array>((_resolve, fail) => { reject = fail })
-    return { result, cancel: () => { cancelEncoder(); reject(new Error('cancelled')) } }
+    return {
+      result,
+      cancel: () => { cancelEncoder(); reject(new Error('cancelled')) },
+    }
   }
   const running = batch.compress(uris)
   await vi.waitFor(() => expect(vscode.workspace.fs.readFile).toHaveBeenCalledTimes(1))
@@ -198,7 +245,9 @@ it('never overwrites existing outputs, including collisions from simultaneous sa
   ])
   expect(targets.map(uri => uri.path).sort()).toEqual(['/workspace/hero.compressed-2.webp', '/workspace/hero.compressed-3.webp'])
   expect(files.get(existing.toString())).toEqual(Buffer.from('existing'))
-  expect([...files.keys()].filter(key => key.includes('.asset-meter-'))).toEqual([])
+  expect([
+    ...files.keys(),
+  ].filter(key => key.includes('.asset-meter-'))).toEqual([])
 })
 
 it('cancellation before publishing cleans up the temporary file without exposing a partial result', async () => {
@@ -220,19 +269,34 @@ it('bounds invalid settings before they can stall a batch or create unlimited pa
 })
 
 it.each(['JPEG', 'PNG', 'WebP'])('passes the selected %s format and quality to the encoder', async (label) => {
-  const uri = image(label === 'PNG' ? 'source.webp' : 'source.png')
-  files.set(uri.toString(), label === 'PNG' ? webp : png)
+  const uri = image(label === 'PNG'
+    ? 'source.webp'
+    : 'source.png')
+  files.set(uri.toString(), label === 'PNG'
+    ? webp
+    : png)
   const encode = vi.spyOn(executor.plugins.get('test'), 'compress')
   vi.mocked(vscode.window.showQuickPick).mockImplementation(async (items) => {
     const choices = await items
-    return (choices[0]?.label === 'Keep original format' ? choices.find(choice => choice.label === label) : choices[0]) as never
+    return (choices[0]?.label === 'Keep original format'
+      ? choices.find(choice => choice.label === label)
+      : choices[0]) as never
   })
   vi.mocked(vscode.window.showInputBox).mockResolvedValue('90')
   await batch.compress([uri])
-  expect(encode).toHaveBeenCalledWith(expect.objectContaining({ outputFormat: label.toLowerCase(), quality: label === 'PNG' ? 75 : 90 }), expect.anything())
+  expect(encode).toHaveBeenCalledWith(expect.objectContaining({
+    outputFormat: label.toLowerCase(),
+    quality: label === 'PNG'
+      ? 75
+      : 90,
+  }), expect.anything())
   expect(refreshed).toHaveBeenCalledOnce()
-  expect(refreshed.mock.calls[0]![0].path).toBe(`/workspace/source.compressed.${label === 'JPEG' ? 'jpg' : label.toLowerCase()}`)
-  expect(vscode.window.showInputBox).toHaveBeenCalledTimes(label === 'PNG' ? 0 : 1)
+  expect(refreshed.mock.calls[0]![0].path).toBe(`/workspace/source.compressed.${label === 'JPEG'
+    ? 'jpg'
+    : label.toLowerCase()}`)
+  expect(vscode.window.showInputBox).toHaveBeenCalledTimes(label === 'PNG'
+    ? 0
+    : 1)
 })
 
 it('validates quality and cancelling that input does not start any compression', async () => {
@@ -241,7 +305,14 @@ it('validates quality and cancelling that input does not start any compression',
   expect(vscode.window.withProgress).not.toHaveBeenCalled()
   expect(vscode.workspace.fs.readFile).not.toHaveBeenCalled()
   const validate = vi.mocked(vscode.window.showInputBox).mock.calls[0]![0]!.validateInput!
-  for (const value of ['', '0', '101', '75.5', '1e2', 'invalid']) {
+  for (const value of [
+    '',
+    '0',
+    '101',
+    '75.5',
+    '1e2',
+    'invalid',
+  ]) {
     expect(validate(value)).toBe('Enter a whole number from 1 to 100.')
   }
   for (const value of ['1', '75', '100', ' 90 ']) { expect(validate(value)).toBeUndefined() }
@@ -254,7 +325,10 @@ it('does not offer manual quality for automatic providers', async () => {
     ...executor.plugins.get('test'),
     id: 'automatic-test',
     quality: 'automatic',
-    compress: () => ({ result: Promise.resolve(jpeg), cancel() {} }),
+    compress: () => ({
+      result: Promise.resolve(jpeg),
+      cancel() {},
+    }),
   })
   state.config.plugin = 'automatic-test'
   vi.mocked(vscode.window.showQuickPick).mockImplementation(async items => (await items)[0] as never)

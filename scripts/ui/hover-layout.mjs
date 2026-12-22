@@ -14,7 +14,12 @@ export async function inspectHoverRows(hover) {
     const iconBox = icon?.getBoundingClientRect()
     const baseline = (node) => {
       const marker = document.createElement('span')
-      Object.assign(marker.style, { display: 'inline-block', width: '0', height: '0', verticalAlign: 'baseline' })
+      Object.assign(marker.style, {
+        display: 'inline-block',
+        width: '0',
+        height: '0',
+        verticalAlign: 'baseline',
+      })
       const text = document.createTreeWalker(node, NodeFilter.SHOW_TEXT).nextNode()
       if (text) { text.parentNode.insertBefore(marker, text) }
       else { node.append(marker) }
@@ -31,6 +36,22 @@ export async function inspectHoverRows(hover) {
     }
     const glyph = icon && getComputedStyle(icon, '::before').content
     const opticalOffset = icon && Math.abs(inkCenter(icon, JSON.parse(glyph)) - inkCenter(label, label.textContent))
-    return { label: label.textContent.trim(), value: value.textContent.trim(), left: left.left, right: right.right, gap: right.left - left.right, top: left.top, bottom: Math.max(left.bottom, right.bottom), baselineOffset: Math.abs(baseline(label) - baseline(value)), keyColor: getComputedStyle(label).color, valueColor: getComputedStyle(value).color, iconColor: icon && getComputedStyle(icon).color, iconWidth: iconBox?.width, iconGap: iconBox && labelBox.left - iconBox.right, opticalOffset, glyph }
+    return {
+      label: label.textContent.trim(),
+      value: value.textContent.trim(),
+      left: left.left,
+      right: right.right,
+      gap: right.left - left.right,
+      top: left.top,
+      bottom: Math.max(left.bottom, right.bottom),
+      baselineOffset: Math.abs(baseline(label) - baseline(value)),
+      keyColor: getComputedStyle(label).color,
+      valueColor: getComputedStyle(value).color,
+      iconColor: icon && getComputedStyle(icon).color,
+      iconWidth: iconBox?.width,
+      iconGap: iconBox && labelBox.left - iconBox.right,
+      opticalOffset,
+      glyph,
+    }
   }))
 }

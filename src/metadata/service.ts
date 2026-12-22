@@ -51,7 +51,10 @@ export class MetadataService implements vscode.Disposable {
       this.cache.delete(key); this.cache.set(key, existing)
       return existing.promise
     }
-    const entry: CacheEntry = { uri, promise: Promise.resolve(undefined) }
+    const entry: CacheEntry = {
+      uri,
+      promise: Promise.resolve(undefined),
+    }
     this.cache.set(key, entry)
     // LRU, including negative/error results. Evicted pending jobs check their
     // identity before touching the filesystem or publishing stale results.
@@ -77,7 +80,13 @@ export class MetadataService implements vscode.Disposable {
       }
       catch (error) {
         this.log.debug(`Metadata unavailable: ${key}`, error)
-        result = { status: 'error', groups: [], message: error instanceof Error ? error.message : String(error) }
+        result = {
+          status: 'error',
+          groups: [],
+          message: error instanceof Error
+            ? error.message
+            : String(error),
+        }
       }
       if (this.disposed || this.cache.get(key) !== entry) { return undefined }
       entry.result = result

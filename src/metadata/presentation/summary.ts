@@ -15,23 +15,56 @@ export function summarizeMetadata(fields: readonly PresentedField[], context: { 
     const primary = isPrimaryField(field.key)
     if (!primary && ++supplemental > metadataLimits.supplementalFields) { abbreviated = true; continue }
     const definition = fieldDefinition(field.key)
-    const section = primary ? definition?.section ?? 'details' : 'details'
-    const value = field.value.length > metadataLimits.hoverCharacters ? `${field.value.slice(0, metadataLimits.hoverCharacters)}…` : field.value
+    const section = primary
+      ? definition?.section ?? 'details'
+      : 'details'
+    const value = field.value.length > metadataLimits.hoverCharacters
+      ? `${field.value.slice(0, metadataLimits.hoverCharacters)}…`
+      : field.value
     if (value !== field.value) { abbreviated = true }
     if (field.key === 'Captured') {
       const date = /^(\d{4}-\d{2}-\d{2}) (.+)$/.exec(value)
       if (date) {
-        rows.push({ key: 'Date', label: 'Date', value: date[1]!, section }, { key: 'Time', label: 'Time', value: date[2]!, section })
+        rows.push({
+          key: 'Date',
+          label: 'Date',
+          value: date[1]!,
+          section,
+        }, {
+          key: 'Time',
+          label: 'Time',
+          value: date[2]!,
+          section,
+        })
         continue
       }
     }
     if (field.key === 'Dimensions') {
       const [pixels, megapixels] = value.split(' · ')
-      rows.push({ key: 'Image', label: 'Image', value: pixels!, section })
-      if (megapixels) { rows.push({ key: 'Resolution', label: 'Resolution', value: megapixels, section }) }
+      rows.push({
+        key: 'Image',
+        label: 'Image',
+        value: pixels!,
+        section,
+      })
+      if (megapixels) {
+        rows.push({
+          key: 'Resolution',
+          label: 'Resolution',
+          value: megapixels,
+          section,
+        })
+      }
       continue
     }
-    rows.push({ key: field.key, label: definition?.hoverLabel ?? field.label, value: field.key === 'Lens' ? value.split(/\s*\|\s*/)[0]!.trim() : value, section })
+    rows.push({
+      key: field.key,
+      label: definition?.hoverLabel ?? field.label,
+      value: field.key === 'Lens'
+        ? value.split(/\s*\|\s*/)[0]!.trim()
+        : value,
+      section,
+    })
   }
   return { rows, abbreviated }
 }

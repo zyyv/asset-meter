@@ -29,7 +29,13 @@ it('limits running tasks, serves the queue in order and recovers after a task fa
   await vi.waitFor(() => expect(started).toEqual([0, 1, 2, 3, 4]))
   gates[3]!.release(); gates[4]!.release()
   expect(peak).toBe(2)
-  expect((await results).map(result => result.status)).toEqual(['rejected', 'fulfilled', 'fulfilled', 'fulfilled', 'fulfilled'])
+  expect((await results).map(result => result.status)).toEqual([
+    'rejected',
+    'fulfilled',
+    'fulfilled',
+    'fulfilled',
+    'fulfilled',
+  ])
   pool.dispose()
 })
 
