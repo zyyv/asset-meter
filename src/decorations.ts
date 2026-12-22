@@ -5,6 +5,8 @@ import { compactSizeBadge, describeMetrics, inlineLabel, nativeSizeLabel } from 
 import { ScanCancelled } from './core/scanner'
 import { sizeSeverity } from './core/severity'
 import { silentLogger } from './log'
+import { isPreviewImage } from './metadata/formats'
+import { imageStats } from './metadata/imageStats'
 
 export class SizeDecorationProvider implements vscode.FileDecorationProvider, vscode.Disposable {
   private readonly changes = new vscode.EventEmitter<vscode.Uri[] | undefined>()
@@ -28,7 +30,9 @@ export class SizeDecorationProvider implements vscode.FileDecorationProvider, vs
           current = parent
         }
       }
-      this.changes.fire([...affected.values()])
+      this.changes.fire([
+        ...affected.values(),
+      ])
     })
   }
 
@@ -44,13 +48,21 @@ export class SizeDecorationProvider implements vscode.FileDecorationProvider, vs
       const metrics = await this.service.measure(uri)
       if (token.isCancellationRequested) { return undefined }
       const settings = this.service.settings(uri)
-      const severity = settings.colorize ? sizeSeverity(metrics.bytes, isDirectory, settings) : 'normal'
+      const severity = settings.colorize
+        ? sizeSeverity(metrics.bytes, isDirectory, settings)
+        : 'normal'
       // Keep severity metadata invisible even if an older renderer shows the
       // complete badge instead of decoding it. Never prefix counts with digits.
       const badge = this.nativePatchActive
         ? nativeSizeLabel(inlineLabel(metrics, settings), severity, settings.displayMode === 'hover')
-        : settings.displayMode === 'always' ? compactSizeBadge(metrics.bytes, settings.units) : undefined
-      const tooltip = `Asset Meter\n${describeMetrics(metrics, settings)}${this.nativePatchActive ? '' : '\nFull inline sizes: run Asset Meter: Install / Reapply Native Explorer Patch.'}`
+        : settings.displayMode === 'always'
+          ? compactSizeBadge(metrics.bytes, settings.units)
+          : undefined
+      const image = !isDirectory && uri.scheme === 'file' && isPreviewImage(uri.path) && !/\.svg$/i.test(uri.path)
+        ? await imageStats(uri.fsPath, settings.units)
+        : ''
+      if (token.isCancellationRequested) { return undefined }
+      const tooltip = `Asset Meter\n${describeMetrics(metrics, settings)}${image}${this.nativePatchActive ? '' : '\nFull inline sizes: run Asset Meter: Install / Reapply Native Explorer Patch.'}`
       this.log.debug(`Decoration ready: ${uri.toString()}`, JSON.stringify({ badge, nativePatchActive: this.nativePatchActive, displayMode: settings.displayMode }))
       // FileDecoration.color also colors filenames. The native renderer reads
       // the tone from our payload and applies it to the size suffix only.

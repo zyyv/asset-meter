@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'tsdown'
 
 const require = createRequire(import.meta.url)
@@ -33,7 +34,13 @@ export default defineConfig([
         from: require.resolve('picomatch/LICENSE'),
         to: 'dist/licenses',
         rename: 'LICENSE-picomatch',
-      }, {
+      },
+      {
+        from: fileURLToPath(new URL('../../LICENSE', import.meta.resolve('image-size'))),
+        to: 'dist/licenses',
+        rename: 'LICENSE-image-size',
+      },
+      {
         from: require.resolve('exifr/LICENSE'),
         to: 'dist/licenses',
         rename: 'LICENSE-exifr',

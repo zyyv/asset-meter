@@ -18,7 +18,7 @@ See file sizes and folder counts where you already work: VS Code's Explorer. Fin
 
 ## At a glance
 
-- **Sizes in Explorer.** Full file sizes and folder totals, with optional recursive or direct file counts.
+- **Sizes in Explorer.** Full file sizes and folder totals, with optional recursive or direct file counts. Hover over a supported local raster image to see its format, pixel dimensions, aspect ratio, megapixels (from 1 MP) and estimated memory for one decoded RGBA frame.
 - **Useful color cues.** Configurable warning, large and critical thresholds on size text; filenames keep their theme and Git colors.
 - **Preview before saving.** Compare compressed images side by side or with a slider, at Fit or 100% zoom.
 - **Your rules.** Choose include / exclude glob patterns, units and decimal precision. Saved changes refresh sizes automatically.

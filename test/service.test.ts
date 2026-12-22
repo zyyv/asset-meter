@@ -1,5 +1,6 @@
 import type { Metrics } from '../src/core/types'
 import assert from 'node:assert/strict'
+import { pathToFileURL } from 'node:url'
 import { beforeEach, it, vi } from 'vitest'
 import * as vscode from 'vscode'
 import { AssetTreeProvider } from '../src/assetTree'
@@ -12,6 +13,24 @@ import { resetWorkspace, state, workspaceUris } from './support/workspace'
 vi.mock('vscode', async () => (await import('./support/workspace')).createVscodeMock())
 const { assets, logo, token } = workspaceUris(vscode)
 beforeEach(() => resetWorkspace(vscode))
+
+it.each(['jpg', 'png', 'webp'])('shows native Explorer image stats without requiring EXIF for %s', async (extension) => {
+  state.workspaceRoot = pathToFileURL(__dirname).href
+  state.config.include = ['**/*']
+  const uri = vscode.Uri.joinPath(vscode.Uri.parse(state.workspaceRoot), 'fixtures', `sample.${extension}`)
+  state.entries.set(uri.toString(), { type: vscode.FileType.File, size: 1000 })
+  const service = new SizeService()
+  const decorations = new SizeDecorationProvider(service, true)
+  try {
+    const tooltip = (await decorations.provideFileDecoration(uri, token))?.tooltip ?? ''
+    assert.match(tooltip, /Size: 1 KB/)
+    assert.ok(tooltip.includes(`Image: ${extension === 'jpg'
+      ? 'JPEG'
+      : extension.toUpperCase()} · 256 × 160 px · 8:5`))
+    assert.match(tooltip, /Decoded \(RGBA\): ≈ 163\.8 KB/)
+  }
+  finally { decorations.dispose(); service.dispose() }
+})
 
 it('keeps newline-containing image paths in the Path field without inventing extra labels', async () => {
   const service = new SizeService()
