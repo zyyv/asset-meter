@@ -93,6 +93,24 @@ it('renderer scopes sizes to Explorer, keeps counts neutral, and preserves ordin
   assert.doesNotMatch(emitted[8]![1], /00 files/)
 })
 
+it('supports VS Code 1.151 cached badge text and rejects unrelated properties', () => {
+  const cached = renderer.replace('many=function(i,t,e){', 'many=function(i,t,e){this.badgeText=i.join(", ");')
+    .replace('${i.join(", ")}', '${this.badgeText}')
+  const emitted: string[] = []
+  const context = {
+    emit: (_selector: string, content: string) => emitted.push(content),
+    many: (_letters: string[], _color: string) => {},
+  }
+  runInNewContext(patchWorkbench(cached), context)
+  const receiver = { itemBadgeClassName: 'example' }
+  context.many.call(receiver, ['M', 'U'], 'red')
+  context.many.call(receiver, ['M', '\u2063\u2060603 B\u2063'], 'red')
+  assert.equal(emitted[0], 'content: "M, U"; color: red;')
+  assert.equal(emitted[1], 'content: "M"; color: red;')
+  assert.match(emitted[2]!, /content: "603 B"/)
+  assert.throws(() => patchWorkbench(cached.replace('${this.badgeText}', '${this.other}')), /Unsupported decoration renderer layout/)
+})
+
 it('hover labels reveal counts and sizes only on the hovered Explorer row and preserve other badges', () => {
   const emitted: [string, string][] = []
   const context: Record<string, unknown> = { emit: (selector: string, content: string) => emitted.push([selector, content]), color: () => 'red' }

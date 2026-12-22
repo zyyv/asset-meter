@@ -96,7 +96,8 @@ export function patchWorkbench(source: string): string {
   const expression = /([\w$]+)\(`\.\$\{this\.itemBadgeClassName\}::after`,(`content: "\$\{([^}]+)\}"; color: \$\{[^}]+\};`),([\w$]+)\)/g
   let matches = 0
   const result = source.replace(expression, (_match, emit: string, content: string, value: string, sheet: string) => {
-    if (!/^[\w$]+(?:\.join\(", "\))?$/.test(value)) {
+    // VS Code 1.151 stores the joined badges on the renderer before emitting CSS.
+    if (value !== 'this.badgeText' && !/^[\w$]+(?:\.join\(", "\))?$/.test(value)) {
       throw new Error('Unsupported decoration renderer layout. No program files were modified.')
     }
     matches++
