@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import * as vscode from 'vscode'
-import { BatchImageCompression } from '../src/compression/batch'
+import { BatchImageCompression, compressionSummary } from '../src/compression/batch'
 import { CompressionExecutor } from '../src/compression/executor'
 import { saveCompressedCopy } from '../src/compression/output'
 import { boundedSetting } from '../src/compression/settings'
@@ -335,4 +335,112 @@ it('does not offer manual quality for automatic providers', async () => {
   await batch.compress([uri])
   expect(vscode.window.showInputBox).not.toHaveBeenCalled()
   expect(report.mock.calls.at(-1)![0].message).toContain('1/1 · 0 saved · 1 skipped')
+})
+
+it('compresses locally from the gallery without replacing the original or an existing copy', async () => {
+  delete state.config.plugin
+  const source = image('photo.jpg')
+  const original = new Uint8Array([...jpeg, 0])
+  files.set(source.toString(), original)
+  files.set(image('photo.compressed.jpg').toString(), jpeg)
+  const encode = vi.spyOn(executor, 'encode').mockResolvedValue(jpeg)
+  const { target } = await batch.compressCopy(source)
+  expect(encode.mock.calls[0]?.[0]).toBe('jsquash')
+  expect(target?.path).toBe('/workspace/photo.compressed-2.jpg')
+  expect(files.get(source.toString())).toBe(original)
+  expect(files.get(target!.toString())).toEqual(jpeg)
+  expect(refreshed).toHaveBeenCalledWith(target)
+  expect(vscode.window.showQuickPick).not.toHaveBeenCalled()
+})
+
+it('keeps a gallery copy even when the file size stays the same', async () => {
+  const [source] = addImages(1)
+  vi.spyOn(executor, 'encode').mockResolvedValue(png)
+  const { target, before, after } = await batch.compressCopy(source!)
+  expect(after).toBe(before)
+  expect(files.get(target.toString())).toEqual(png)
+  expect(files.size).toBe(2)
+})
+
+it('applies configured plugin, quality and format to gallery and multi-select without pickers', async () => {
+  const sources = addImages(3)
+  state.config.quality = 86
+  state.config.outputFormat = 'webp'
+  const encode = vi.spyOn(executor, 'encode')
+  await batch.compressCopy(sources[0]!)
+  await batch.compressSelection(sources.slice(1))
+  expect(encode).toHaveBeenCalledTimes(3)
+  for (const [plugin, input] of encode.mock.calls) {
+    expect(plugin).toBe('test')
+    expect(input).toMatchObject({ quality: 86, outputFormat: 'webp' })
+  }
+  expect(vscode.window.showQuickPick).not.toHaveBeenCalled()
+  expect(vscode.window.showInputBox).not.toHaveBeenCalled()
+  expect(refreshed).toHaveBeenCalledTimes(3)
+})
+
+it('compresses a single selection directly and keeps the original format by default', async () => {
+  const sources = addImages(1)
+  await batch.compressSelection(sources)
+  expect(files.get(image('image-0.compressed.png').toString())).toEqual(png)
+  expect(vscode.window.showQuickPick).not.toHaveBeenCalled()
+  expect(vscode.window.showInputBox).not.toHaveBeenCalled()
+})
+
+it('formats changes with readable sizes and the reduction relative to the source', () => {
+  expect(compressionSummary(6000000, 1500000)).toBe('6 MB → 1.5 MB · 75.0% smaller')
+  expect(compressionSummary(1000, 1100)).toContain('10.0% larger')
+  expect(compressionSummary(1000, 1000)).toContain('Unchanged (0%)')
+})
+
+it('scans nested folders once, skips links, excluded folders and copies and notifies progress', async () => {
+  const root = image('images')
+  const nested = image('images/icons')
+  const folder = {
+    type: vscode.FileType.Directory,
+    size: 0,
+    ctime: 0,
+    mtime: 0,
+  }
+  vi.mocked(vscode.workspace.fs.stat).mockResolvedValueOnce(folder).mockResolvedValueOnce(folder)
+  const { File, Directory, SymbolicLink } = vscode.FileType
+  vi.mocked(vscode.workspace.fs.readDirectory).mockImplementation(async uri => uri.path === root.path
+    ? [
+        ['icons', Directory],
+        ['dist', Directory],
+        ['link', SymbolicLink | Directory],
+        ['photo.jpg', File],
+        ['photo.compressed-2.jpg', File],
+      ]
+    : [
+        ['logo.png', File],
+        ['logo.compressed.png', File],
+        ['image.svg', File],
+      ])
+  files.set(image('images/photo.jpg').toString(), jpeg)
+  files.set(image('images/icons/logo.png').toString(), png)
+  await batch.compressFolders([nested, root], uri => uri.path.endsWith('/dist'))
+  expect(vscode.workspace.fs.readDirectory).toHaveBeenCalledTimes(2)
+  expect(vscode.window.withProgress).toHaveBeenCalledTimes(2)
+  expect(refreshed).toHaveBeenCalledTimes(2)
+  expect(files.has(image('images/icons/logo.compressed-2.png').toString())).toBe(false)
+  expect(files.has(image('images/photo.compressed.jpg').toString())).toBe(true)
+  expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(expect.stringContaining('→'), 'Show Logs')
+})
+
+it('reports an empty folder without starting any encoders', async () => {
+  vi.mocked(vscode.workspace.fs.stat).mockResolvedValueOnce({
+    type: vscode.FileType.Directory,
+    size: 0,
+    ctime: 0,
+    mtime: 0,
+  })
+  vi.mocked(vscode.workspace.fs.readDirectory).mockResolvedValueOnce([
+    ['notes.txt', vscode.FileType.File],
+  ])
+  await batch.compressFolders([
+    image('empty'),
+  ], () => false)
+  expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(expect.stringContaining('No JPEG'))
+  expect(vscode.workspace.fs.readFile).not.toHaveBeenCalled()
 })

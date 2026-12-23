@@ -52,6 +52,8 @@ Explorer 中的 **Asset Meter** 面板按 `assetMeter.include` / `assetMeter.exc
 
 在此面板悬停 JPEG、PNG、GIF、WebP、AVIF、SVG、ICO 或 BMP 时，上方显示图片预览，下方显示 **Path** 和 **Size**（含精确字节数）。预览支持本地及远程开发文件；其他文件和虚拟文件系统资源显示文字信息，目录仍保留文件数量和总大小。
 
+在 VS Code 资源管理器或 Asset Meter 中右键文件夹，选择 **Open in Asset Meter** 即可浏览当前层的图片。图库底部的压缩按钮默认使用本地 jSquash 压缩 JPEG、PNG 或 WebP，在原图旁保存副本。例如，`photo.jpg` 会生成 `photo.compressed.jpg`，重名时自动追加编号。压缩成功后自动切换到副本。进度和压缩结果显示在 VS Code 通知里，例如 `6 MB → 1.5 MB · 节省 75.0%`。即使体积没有减小也会保留副本。
+
 检测到图片包含 metadata 时，Asset Meter 面板会在统计左侧显示 **`ⓘ`**。悬停可查看 EXIF、GPS、XMP、IPTC、ICC 或 PNG 文本等信息；在原 Explorer 或此面板右键选择 **Open in Asset Meter**，可在当前工作台的弹窗中浏览同目录图片，按 **Esc** 关闭。若 VS Code 不支持或已禁用模态编辑器，图库会在普通标签页打开。点击缩略图或按左右方向键切图，滚轮和触控板以指针为中心连续缩放（10% 至 800%），加减按钮按档位缩放，拖动平移。点击百分比恢复 100%。适应窗口时，超大图可以缩小到 10% 以下。点击底部的侧栏图标显示或隐藏图片详情。右侧分组展示图片属性、EXIF 相机与曝光参数、GPS 位置和其他元数据。悬停目录可查看完整路径，点击文件名旁的复制按钮可复制绝对路径。悬停以居中的 `--------   MetaData   --------` 分隔基础信息，下面按相机与镜头、拍摄参数、时间与尺寸组织 key/value 行，Path、Size 和 metadata 统一使用普通 tooltip 字体和无边框双列布局，灰色 key 靠左、亮色 value 靠右并保留间距，多行 value 与 key 首行对齐；metadata 分组之间只留一个空行。每个 key 前保留灰色的内置 Codicons 图标和 4px 间距，key 与 value 使用统一行布局，共享首行文字基线，无需额外图标依赖或图片下载。日期、像素、焦距、颜色与 GPS 值自动格式化，省略未评级、默认方向、固件和重复时间。详情窗口使用同一份格式化结果，按可折叠分组展示；没有有效数据时隐藏整个 Metadata 区域。EXIF 保留常用拍摄信息，过滤版本号、内部结构、校准数据和二进制块，重复字段只展示一次。不支持的格式仍可查看基本信息，图像能否显示取决于编辑器的格式支持。
 
 Metadata 通过 `exifr` 在独立 Worker 中按需异步解析，不阻塞体积统计；悬停与 Markdown 预览共享最多 256 个资源的 LRU 缓存，并合并同一文件的并发请求。无 metadata 和解析失败的结果也会缓存，修改、删除、重命名或手动刷新后失效。Worker 串行处理任务，10 秒超时，空闲 15 秒释放；本地文件按段读取，远程或虚拟文件最大读取 32 MiB。PNG / WebP 的 metadata 段最多读取 8 MiB，PNG 解压后的数据也累计限制为 8 MiB，过大的字段会截断，悬停展示拍摄摘要和最多 4 个补充字段，完整预览使用同一份已缓存数据。
@@ -66,14 +68,16 @@ Asset Meter 面板的资源右键菜单提供独立的复制分组：**Copy Rela
 
 ## 图片压缩
 
-在 VS Code 内置图片预览中打开 **JPEG、PNG 或 WebP**，点击编辑器右上角的 **Compress Image**。也可以在 Explorer 中右键图片，或运行 **Asset Meter: Compress Image**。
+点击图库或内置图片预览中的压缩图标，或在资源管理器和 Asset Meter 面板中右键单张或多张图片选择 **压缩图片**。一键压缩读取设置，直接在原图旁保存副本，保留原图和已有文件。默认使用本地 jSquash、原格式和质量 75。
+
+如需逐张对比后保存，在命令面板运行 **Asset Meter: 对比压缩效果…**。
 
 1. 在选择列表中选择压缩插件：**jSquash** 在本地运行，**TinyPNG** 将图片上传至其 API。对比页也可通过 **Plugin** 下拉框选择插件，再点击 **Compress Again** 重新压缩。
 2. 查看原始体积、压缩后体积和节省比例；切换并排或滑块对比，必要时以 100% 缩放检查细节。
 3. 点击 **Save Result…**，选择 **Save As** 或 **Overwrite Original**，再选择 **Allow Once** 或 **Always Allow**。
 4. 点击 **Discard** 可关闭结果而不保存。保存成功后，Explorer 体积自动刷新。
 
-**Save As** 默认建议 `name.compressed.ext`，目标文件已存在时会再次确认。**Overwrite Original** 会拒绝覆盖压缩后已变化或有未保存编辑的原文件。**Always Allow** 将保存方式记入用户设置，但每次压缩仍需点击 **Save Result…**。将 `assetMeter.compression.saveBehavior` 重设为 `"ask"` 可撤销记住的权限。
+**Save As** 默认建议 `name.compressed.ext`，目标文件已存在时会再次确认。**Overwrite Original** 会拒绝覆盖压缩后已变化或有未保存编辑的原文件。**Always Allow** 将保存方式记入用户设置，但对比页中每次压缩仍需点击 **Save Result…**。将 `assetMeter.compression.saveBehavior` 重设为 `"ask"` 可撤销记住的权限。
 
 | 格式 | jSquash 编解码器 | 行为 |
 | --- | --- | --- |
@@ -81,9 +85,9 @@ Asset Meter 面板的资源右键菜单提供独立的复制分组：**Copy Rela
 | PNG | Oxipng | 无损优化，不使用质量设置 |
 | WebP | libwebp | 有损压缩，支持质量设置 |
 
-压缩保留文件格式和图片尺寸；JPEG 方向会应用到像素。不保证保留元数据。不支持动画 PNG/WebP、超过 50 MiB 的输入或超过 4000 万像素的图片。如果结果没有变小，保存按钮会禁用。jSquash 在可取消的后台 worker 中运行，使用本地打包的[编解码器](https://github.com/jamsinclair/jSquash)。TinyPNG 支持同样的三种格式，自动选择压缩质量。
+默认压缩保留文件格式和图片尺寸；JPEG 方向会应用到像素。不保证保留元数据。不支持动画 PNG/WebP、超过 50 MiB 的输入或超过 4000 万像素的图片。如果结果没有变小，对比页的保存按钮会禁用。jSquash 在可取消的后台 worker 中运行，使用本地打包的[编解码器](https://github.com/jamsinclair/jSquash)。TinyPNG 支持同样的三种格式，自动选择压缩质量。
 
-使用 TinyPNG 时，先[获取 API Key](https://tinypng.com/developers)，再在**用户设置**中填写 `assetMeter.compression.tinypng.apiKey`。Key 以明文存储，不参与 Settings Sync，也不会发送到对比页。每次压缩都会上传原始图片并使用 TinyPNG API 额度；仅切换下拉框不会发起请求。将 `assetMeter.compression.plugin` 设为 `"tinypng"`，即可在选择列表中优先显示它。请求遵循 [TinyPNG HTTP API](https://tinypng.com/developers/reference)。
+在 Asset Meter 面板点击齿轮，进入 **图片压缩**。选择 **jSquash** 可调整输出格式和质量。选择 **TinyPNG** 后，点击 **设置密钥** 输入 [API Key](https://tinypng.com/developers)。新密钥通过 VS Code SecretStorage 保存。旧版写入用户设置的明文密钥仍可读取，不会自动删除。TinyPNG 会上传图片并使用账户额度，自动选择质量，保留原格式。
 
 API 调用失败会提示错误，原文件保持不变。**Compress Again** 失败时保留上一次成功的结果，并恢复操作按钮。可手动重试或切换插件，不会自动重试请求。原图和压缩结果都成功解码后才允许保存，无法解码的损坏结果不能通过对比页保存。
 
@@ -91,7 +95,9 @@ API 调用失败会提示错误，原文件保持不变。**Compress Again** 失
 
 ## 批量压缩、格式转换与画质
 
-在 **Asset Meter** 面板中，用 **Cmd/Ctrl + 点击** 多选图片，或用 **Shift + 点击** 连续选择；右键选中的图片，选择 **Compress / Convert Images…**。Explorer 右键菜单也提供此命令，在命令面板运行则会打开多文件选择器。
+在资源管理器或 Asset Meter 中右键文件夹，选择 **压缩文件夹中的图片**，递归处理 JPEG、PNG 和 WebP。自动跳过符号链接、工作区排除项和已生成的 `.compressed` 副本。通知显示可取消的进度和已保存文件的合计大小变化。没有可压缩图片时只显示提示。
+
+如需临时选择参数，在命令面板运行 **Asset Meter: 使用自选参数压缩或转换图片…** 并选择文件。此命令独立于右键一键压缩。
 
 1. 选择输出格式：**JPEG**、**PNG**、**WebP**，或 **Keep original format**（默认，保留原格式）。
 2. 选择兼容的插件。**jSquash** 支持 JPEG、PNG、WebP 本地互转；PNG/WebP 保留透明度，JPEG 将透明区域合成到白色背景，JPEG 方向会应用到像素。保留格式时也可选择 TinyPNG。
@@ -113,7 +119,7 @@ API 调用失败会提示错误，原文件保持不变。**Compress Again** 失
   "assetMeter.displayMode": "always",
   "assetMeter.svgOpenMode": "both",
   "assetMeter.include": ["**/*.{jpg,jpeg,png,svg,webp,woff2}", "**/{assets,public,images,fonts}"],
-  "assetMeter.exclude": ["**/.git/**", "**/node_modules/**", "**/.DS_Store"],
+  "assetMeter.exclude": ["**/.git/**", "**/node_modules/**", "**/.svn/**", "**/.hg/**", "**/{dist,build,out,coverage,.next,.nuxt,.output,.svelte-kit,.vercel,.astro}/**", "**/.DS_Store"],
   "assetMeter.showFileCount": true,
   "assetMeter.fileCountMode": "recursive",
   "assetMeter.units": "decimal",
@@ -128,11 +134,12 @@ API 调用失败会提示错误，原文件保持不变。**Compress Again** 失
 
 | 设置 | 默认值 | 说明 |
 | --- | --- | --- |
+| `assetMeter.language` | `auto` | 图库、压缩界面和提示的语言。可选跟随 VS Code、`en` 或 `zh-CN`。原生命令和设置说明跟随 VS Code。 |
 | `assetMeter.enabled` | `true` | 启用体积计算和装饰。 |
 | `assetMeter.svgOpenMode` | `"both"` | **Both**：源码与实时图像预览并排显示；**Image**（`"image"`）：仅预览；**Code**（`"code"`）：仅源码。适用于原生 Explorer 和 Asset Meter 面板。 |
 | `assetMeter.displayMode` | `"always"` | 常驻显示右侧标签；未安装补丁时显示短徽标或 `ⓘ`。`"hover"` 仅在鼠标移到该行时显示完整数量和大小，需补丁；未安装时仍可查看悬停提示。 |
 | `assetMeter.include` | 常见资源格式和目录 | 选择文件和文件夹的工作区相对 glob，支持 `**`、`*`、花括号、extglob 和否定模式；`"**/*"` 匹配全部资源，`[]` 关闭装饰。不限制目录总量。 |
-| `assetMeter.exclude` | 版本控制、依赖、`.DS_Store` | 工作区相对 glob；匹配资源及其后代不会显示装饰，也不计入总量。 |
+| `assetMeter.exclude` | 版本控制、依赖、构建产物、`.DS_Store` | 工作区相对 glob；匹配资源及其后代不会显示装饰，也不计入总量。 |
 | `assetMeter.showFileCount` | `true` | 在文件夹大小之前显示文件数量。 |
 | `assetMeter.fileCountMode` | `"recursive"` | 统计所有后代文件；`"direct"` 只统计直接子文件。大小始终递归计算。 |
 | `assetMeter.units` | `"decimal"` | 1000 进制 KB / MB / GB；`"binary"` 使用 1024 进制 KiB / MiB / GiB。 |
@@ -141,8 +148,8 @@ API 调用失败会提示错误，原文件保持不变。**Compress Again** 失
 | `assetMeter.fileColorThresholdsMiB` | `[0.25, 1, 5]` | 文件的黄色、橙色、红色阈值，自动升序排序。 |
 | `assetMeter.folderColorThresholdsMiB` | `[10, 50, 100]` | 文件夹的黄色、橙色、红色阈值，自动升序排序。 |
 | `assetMeter.refreshDelay` | `400` | 文件系统事件批量刷新的延迟，范围为 100–5000 毫秒。 |
-| `assetMeter.compression.plugin` | `"jsquash"` | 在选择列表中优先显示的插件：`jsquash`、`tinypng` 或其他已注册插件 ID。 |
-| `assetMeter.compression.tinypng.apiKey` | `""` | 仅在用户设置中配置 TinyPNG API Key；明文存储，不参与 Settings Sync。 |
+| `assetMeter.compression.plugin` | `"jsquash"` | 用户设置中的一键压缩插件。选择 `tinypng` 会上传图片并使用 API 配额。 |
+| `assetMeter.compression.outputFormat` | `"original"` | 保留原格式，或自动转换为 `jpeg`、`png`、`webp`。JPEG 会把透明区域填充为白色。 |
 | `assetMeter.compression.quality` | `75` | jSquash JPEG/WebP 质量，范围为 1–100；jSquash PNG 无损，TinyPNG 忽略此设置。 |
 | `assetMeter.compression.saveBehavior` | `"ask"` | `"ask"`、`"saveAs"` 或 `"overwrite"`；仅用户设置可授予记住的保存权限。 |
 
@@ -150,7 +157,7 @@ API 调用失败会提示错误，原文件保持不变。**Compress Again** 失
 
 默认目录模式：`**/{assets,public,static,images,img,media,fonts}`。匹配某个文件夹不会自动装饰它的所有子文件夹。
 
-默认排除：`**/.git/**`、`**/node_modules/**`、`**/.svn/**`、`**/.hg/**`、`**/.DS_Store`。
+默认排除：`**/.git/**`、`**/node_modules/**`、`**/.svn/**`、`**/.hg/**`、`**/{dist,build,out,coverage,.next,.nuxt,.output,.svelte-kit,.vercel,.astro}/**`、`**/.DS_Store`。
 
 ### 体积颜色
 
@@ -172,9 +179,11 @@ API 调用失败会提示错误，原文件保持不变。**Compress Again** 失
 | **Asset Meter: Refresh Sizes** | 重新计算文件大小和文件夹总量。 |
 | **Asset Meter: Toggle Always / Hover** | 切换右侧标签的常驻显示和悬停显示。 |
 | **Asset Meter: Open Settings** | 打开本扩展的设置。 |
+| **Asset Meter: Compress Images in Folder** | 递归压缩文件夹，在各自原图旁保存副本。 |
 | **Asset Meter: Show Logs** | 打开 Output 面板中的 Asset Meter 日志。 |
 | **Asset Meter: Diagnose File Matching** | 诊断当前文件或右键选择的资源，输出匹配原因、有效配置、大小和补丁状态。 |
-| **Asset Meter: Compress Image** | 压缩所选图片并打开对比。 |
+| **Asset Meter: Compress Image** | 按设置直接保存压缩副本。 |
+| **Asset Meter: Compare Compression…** | 在保存前对比图片。 |
 | **Asset Meter: Install / Reapply Native Explorer Patch** | 安装、升级或重新应用可选补丁。 |
 | **Asset Meter: Restore Native Explorer Patch** | 恢复桌面程序原始文件。 |
 

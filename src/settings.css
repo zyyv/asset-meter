@@ -1,0 +1,217 @@
+:root {
+  --bg: var(--vscode-editor-background);
+  --ink: var(--vscode-foreground);
+  --muted: color-mix(in srgb, var(--ink) 74%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 15%, var(--bg));
+  --surface: color-mix(in srgb, var(--ink) 4%, var(--bg));
+  --accent: var(--vscode-textLink-foreground);
+  --selected: color-mix(in srgb, var(--accent) 13%, var(--bg));
+  --focus: var(--vscode-focusBorder);
+  color-scheme: dark;
+}
+:root:has(.vscode-light, .vscode-high-contrast-light) { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: auto;
+  max-width: 1032px;
+  padding: clamp(20px, 4vw, 46px) clamp(18px, 4.5vw, 50px) 48px;
+  color: var(--ink);
+  background: var(--bg);
+  font: var(--vscode-font-size)/1.5 var(--vscode-font-family);
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, p { margin: 0; }
+h1 { font-size: 1.35em; font-weight: 600; letter-spacing: -.025em; }
+h2 { font-size: 1.55em; font-weight: 600; letter-spacing: -.025em; }
+:lang(zh) :is(h1,h2) { letter-spacing: .01em; }
+button, select, input, textarea { font: inherit; color: inherit; margin: 0; }
+button, select, input { cursor: pointer; }
+button {
+  background: transparent;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+button:hover { background: var(--vscode-toolbar-hoverBackground); color: var(--ink); }
+button:active { transform: translateY(1px); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+header, .brand, .heading, .saved, .title, .quality {
+  display: flex;
+  align-items: center;
+}
+header, .heading { justify-content: space-between; gap: 10px; }
+header { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.brand { gap: 12px; }
+.brand img { border-radius: 8px; }
+#native {
+  border: 1px solid var(--line);
+  font-size: .94em;
+  padding: 6px 11px;
+}
+#native i, .saved i, .reset i { font-size: 14px; }
+.layout {
+  display: grid;
+  grid-template-columns: clamp(155px, 21%, 200px) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 56px);
+  margin-top: 28px;
+}
+nav { display: flex; flex-direction: column; gap: 5px; align-self: start; position: sticky; top: 16px; }
+#group-picker { display: none; }
+nav button {
+  justify-content: flex-start;
+  padding: 10px 12px;
+  gap: 12px;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--muted);
+  font-weight: 500;
+}
+nav [aria-pressed=true] {
+  background: var(--selected);
+  color: var(--accent);
+  font-weight: 600;
+}
+.heading { min-height: 40px; margin-bottom: 15px; }
+.saved { color: var(--muted); font-size: .92em; gap: 5px; }
+.saved i { color: var(--vscode-testing-iconPassed, var(--accent)); }
+section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding-inline: clamp(16px, 2.8vw, 28px);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) clamp(166px, 37%, 235px);
+  align-items: center;
+  gap: 24px;
+  padding-block: 21px;
+}
+.row + .row { border-top: 1px solid var(--line); }
+.row.wide { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.title { gap: 6px; min-height: 22px; }
+.title label, strong { font-weight: 600; font-size: 1.04em; }
+p, small {
+  margin-top: 4px;
+  font-size: .94em;
+  line-height: 1.55;
+  color: var(--muted);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+small { color: var(--vscode-editorWarning-foreground); }
+.reset { width: 22px; height: 22px; color: var(--muted); padding: 0; }
+.reset:hover { color: var(--accent); }
+select, input[type=number], textarea, .formats {
+  border: 1px solid color-mix(in srgb, var(--ink) 24%, var(--bg));
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 7px 10px;
+  min-width: 0;
+  width: 100%;
+}
+select:hover, input[type=number]:hover, textarea:hover { border-color: var(--muted); }
+.select { position: relative; }
+select { appearance: none; padding-right: 28px; text-overflow: ellipsis; }
+.select i {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+input[type=number] { cursor: text; text-align: center; justify-self: end; max-width: 90px; }
+input:invalid { border-color: var(--vscode-errorForeground); }
+input[type=checkbox] {
+  appearance: none;
+  justify-self: end;
+  width: 35px;
+  height: 20px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--ink) 36%, var(--surface));
+  border-radius: 12px;
+}
+input[type=checkbox]::before {
+  content: '';
+  display: block;
+  background: var(--vscode-button-foreground, white);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+input[type=checkbox]:checked { background: var(--vscode-button-background); }
+input[type=checkbox]:checked::before { transform: translateX(15px); }
+textarea {
+  display: block;
+  font: .94em/1.75 var(--vscode-editor-font-family);
+  padding: 10px 13px;
+  resize: vertical;
+  tab-size: 2;
+}
+.quality { gap: 12px; }
+.quality input[type=number] { flex: 0 0 52px; appearance: textfield; padding-inline: 3px; }
+.quality input::-webkit-inner-spin-button { appearance: none; }
+input[type=range] { flex: 1; min-width: 0; height: 20px; accent-color: var(--accent); }
+.formats { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); padding: 3px; gap: 3px; border-radius: 8px; }
+.formats label { position: relative; text-align: center; cursor: pointer; }
+.formats input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
+.formats span {
+  display: block;
+  border-radius: 5px;
+  padding: 6px 2px;
+  font-size: .95em;
+  color: var(--muted);
+}
+.formats label:hover span { background: var(--surface); color: var(--ink); }
+.formats input:checked + span { background: var(--selected); color: var(--accent); font-weight: 600; }
+.formats input:focus-visible + span { outline: 2px solid var(--focus); }
+.thresholds { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.thresholds span { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; font-size: .92em; }
+.thresholds span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--vscode-assetMeter-sizeWarning,#dab846); }
+.thresholds label:nth-child(2) span::before { background: var(--vscode-assetMeter-sizeLarge,#f0883e); }
+.thresholds label:nth-child(3) span::before { background: var(--vscode-assetMeter-sizeCritical,#f85149); }
+.thresholds input[type=number] { max-width: none; text-align: left; }
+#key { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+#key:hover { background: var(--vscode-button-hoverBackground); }
+@media (max-width: 700px) {
+  .layout { display: block; margin-top: 12px; }
+  nav { position: static; flex-direction: row; overflow-x: auto; padding: 4px; scrollbar-width: thin; }
+  nav button { padding: 8px 10px; gap: 7px; }
+  .heading { margin: 14px 0 10px; }
+}
+@media (max-width: 590px) {
+  nav button { display: none; }
+  #group-picker { display: block; appearance: auto; }
+}
+@media (max-width: 310px) {
+  .brand img, .saved { display: none; }
+  #native { padding: 6px; }
+  .thresholds { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 485px) {
+  body { padding-inline: 14px; }
+  h1 { font-size: 1.22em; }
+  #native span { display: none; }
+  .row { padding-block: 16px; gap: 12px; }
+  .row:not(:has(input[type=checkbox])) { grid-template-columns: minmax(0, 1fr); }
+  .row:has(input[type=checkbox]) { grid-template-columns: minmax(0,1fr) auto; }
+  .row > input[type=number] { max-width: none; text-align: left; }
+  .formats { grid-template-columns: 1fr 1fr; }
+  .thresholds { gap: 6px; }
+  .thresholds input[type=number] { padding-inline: 5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button, .formats span, input, input::before, select, textarea { transition: color .16s, background-color .16s, border-color .16s, transform .16s; }
+}
+:is(.vscode-high-contrast, .vscode-high-contrast-light) {
+  --line: var(--vscode-contrastBorder);
+  --muted: var(--ink);
+}
+:is(.vscode-high-contrast, .vscode-high-contrast-light) :is([aria-pressed=true],input:checked + span,input[role=switch]) {
+  outline: 1px solid var(--vscode-contrastActiveBorder);
+}

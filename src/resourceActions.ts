@@ -1,6 +1,7 @@
 import type { Logger } from './log'
 import { posix } from 'node:path'
 import * as vscode from 'vscode'
+import { t } from './i18n'
 import { silentLogger } from './log'
 
 export type AssetResource = vscode.Uri | { uri: vscode.Uri }
@@ -31,7 +32,7 @@ export function assetResources(resource?: AssetResource, selection?: readonly As
 interface ResourceActions {
   openSvg: (uri: vscode.Uri) => unknown
   previewImage: (uri?: vscode.Uri) => unknown
-  compressImage: (uri?: vscode.Uri) => unknown
+  compressImage: (uris: readonly vscode.Uri[]) => unknown
   compressImages: (uris: readonly vscode.Uri[]) => unknown
   copyRelativePath: (uri?: vscode.Uri) => unknown
   copyAbsolutePath: (uri?: vscode.Uri) => unknown
@@ -43,12 +44,7 @@ export function registerResourceActions(actions: ResourceActions): vscode.Dispos
   return vscode.Disposable.from(
     vscode.commands.registerCommand('assetMeter.openSvg', (uri: vscode.Uri) => actions.openSvg(uri)),
     vscode.commands.registerCommand('assetMeter.previewImage', (resource?: AssetResource) => actions.previewImage(assetResource(resource))),
-    vscode.commands.registerCommand('assetMeter.compressImage', (resource?: AssetResource, selection?: readonly AssetResource[]) => {
-      const uris = assetResources(resource, selection)
-      return uris.length > 1
-        ? actions.compressImages(uris)
-        : actions.compressImage(uris[0])
-    }),
+    vscode.commands.registerCommand('assetMeter.compressImage', (resource?: AssetResource, selection?: readonly AssetResource[]) => actions.compressImage(assetResources(resource, selection))),
     vscode.commands.registerCommand('assetMeter.compressImages', (resource?: AssetResource, selection?: readonly AssetResource[]) => actions.compressImages(assetResources(resource, selection))),
     vscode.commands.registerCommand('assetMeter.copyRelativePath', (resource?: AssetResource) => actions.copyRelativePath(assetResource(resource))),
     vscode.commands.registerCommand('assetMeter.copyAbsolutePath', (resource?: AssetResource) => actions.copyAbsolutePath(assetResource(resource))),
@@ -61,7 +57,7 @@ export function registerResourceActions(actions: ResourceActions): vscode.Dispos
     vscode.commands.registerCommand('assetMeter.revealInFinder', (resource?: AssetResource) => {
       const uri = assetResource(resource)
       if (uri?.scheme === 'file') { return vscode.commands.executeCommand('revealFileInOS', uri) }
-      if (uri) { void vscode.window.showInformationMessage('Finder can only reveal files stored on this Mac.') }
+      if (uri) { void vscode.window.showInformationMessage(t('Finder can only reveal files stored on this Mac.')) }
     }),
   )
 }
@@ -71,26 +67,30 @@ export async function deleteResource(uri: vscode.Uri | undefined, onDeleted: (ur
   const workspaceRoot = vscode.workspace.workspaceFolders?.some(folder => folder.uri.scheme === uri.scheme && folder.uri.authority === uri.authority
     && folder.uri.path.replace(/\/+$/, '') === uri.path.replace(/\/+$/, ''))
   if (workspaceRoot) {
-    void vscode.window.showInformationMessage('Workspace roots cannot be deleted from Asset Meter.')
+    void vscode.window.showInformationMessage(t('Workspace roots cannot be deleted from Asset Meter.'))
     return false
   }
   try {
     const stat = await vscode.workspace.fs.stat(uri)
     const directory = (stat.type & vscode.FileType.Directory) !== 0
-    const selected = await vscode.window.showWarningMessage(`Delete "${posix.basename(uri.path)}"?`, {
+    const selected = await vscode.window.showWarningMessage(t('Delete "{0}"?', posix.basename(uri.path)), {
       modal: true,
-      detail: `${directory ? 'This includes all files and folders inside this folder.\n\n' : ''}Moves to Trash when supported. Otherwise deletion may be permanent.\n\n${uri.scheme === 'file'
+      detail: `${directory
+        ? `${t('This includes all files and folders inside this folder.')}\n\n`
+        : ''}${t('Moves to Trash when supported. Otherwise deletion may be permanent.')}\n\n${uri.scheme === 'file'
         ? uri.fsPath
         : uri.toString()}`,
-    }, { title: 'Delete' })
-    if (selected?.title !== 'Delete') { return false }
+    }, {
+      title: t('Delete'),
+    })
+    if (selected?.title !== t('Delete')) { return false }
     await vscode.workspace.fs.delete(uri, { recursive: directory, useTrash: true })
     onDeleted(uri)
     return true
   }
   catch (error) {
     log.error(`Resource deletion failed: ${uri.toString()}`, error)
-    void vscode.window.showErrorMessage(`Unable to delete "${posix.basename(uri.path)}": ${error instanceof Error
+    void vscode.window.showErrorMessage(`${t('Unable to delete "{0}": ', posix.basename(uri.path))}${error instanceof Error
       ? error.message
       : String(error)}`)
     return false

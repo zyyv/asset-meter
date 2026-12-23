@@ -1,5 +1,6 @@
 import type { Logger } from './log'
 import * as vscode from 'vscode'
+import { t } from './i18n'
 import { ImageClipboard } from './imageClipboard'
 import { silentLogger } from './log'
 import { isSvg } from './svgPreview'
@@ -14,7 +15,7 @@ export class AssetTreeActions {
     }
     catch (error) {
       this.log.error(`Failed to open asset: ${uri.toString()}`, error)
-      void vscode.window.showErrorMessage(`Asset Meter could not open the file: ${error instanceof Error
+      void vscode.window.showErrorMessage(`${t('Asset Meter could not open the file: ')}${error instanceof Error
         ? error.message
         : String(error)}`)
     }
@@ -24,20 +25,20 @@ export class AssetTreeActions {
     try {
       if (type === 'image') {
         await this.images.copy(uri)
-        void vscode.window.showInformationMessage(`Asset Meter: Copied image: ${vscode.workspace.asRelativePath(uri, false)}`)
+        void vscode.window.showInformationMessage(t('Asset Meter: Copied image: {0}', vscode.workspace.asRelativePath(uri, false)))
         return
       }
       const path = type === 'absolute'
         ? uri.fsPath
         : vscode.workspace.asRelativePath(uri, false)
       await vscode.env.clipboard.writeText(path)
-      void vscode.window.showInformationMessage(`Asset Meter: Copied path: ${path}`)
+      void vscode.window.showInformationMessage(t('Asset Meter: Copied path: {0}', path))
     }
     catch (error) {
       this.log.error(`Failed to copy asset (${type}): ${uri.toString()}`, error)
-      void vscode.window.showErrorMessage(`Asset Meter could not copy ${type === 'image'
-        ? 'the image'
-        : 'the path'}: ${error instanceof Error
+      void vscode.window.showErrorMessage(`${type === 'image'
+        ? t('Asset Meter could not copy the image: ')
+        : t('Asset Meter could not copy the path: ')}${error instanceof Error
         ? error.message
         : String(error)}`)
     }

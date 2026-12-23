@@ -2,15 +2,19 @@ import type { SizeService } from '../service'
 import type { MetadataService } from './service'
 import { posix } from 'node:path'
 import * as vscode from 'vscode'
+import { imageFormat } from '../compression/image'
 import { formatSize } from '../core/format'
 import { isSameOrChild } from '../core/uri'
+import { t } from '../i18n'
 import { isPreviewImage } from './formats'
 import { galleryHtml } from './galleryHtml'
 import { galleryMetadata } from './presentation/gallery'
 
-export async function galleryImages(folder: vscode.Uri, source: vscode.Uri): Promise<vscode.Uri[]> {
-  const name = posix.basename(source.path)
-  const images = [source]
+export async function galleryImages(folder: vscode.Uri, source?: vscode.Uri): Promise<vscode.Uri[]> {
+  const name = source && posix.basename(source.path)
+  const images = source
+    ? [source]
+    : []
   try {
     for (const [file, type] of await vscode.workspace.fs.readDirectory(folder)) {
       if (file !== name && type === vscode.FileType.File && isPreviewImage(file)) {
@@ -18,7 +22,10 @@ export async function galleryImages(folder: vscode.Uri, source: vscode.Uri): Pro
       }
     }
   }
-  catch { /* Some providers only grant access to the selected file. */ }
+  catch (error) {
+    // Some providers only grant access to the selected file.
+    if (!source) { throw error }
+  }
   const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
   return images.sort((a, b) => collator.compare(a.path, b.path))
 }
@@ -60,18 +67,20 @@ export async function openGallery(source: vscode.Uri): Promise<void> {
   await vscode.commands.executeCommand('vscode.openWith', source, galleryType, vscode.ViewColumn.Active)
 }
 
-export function registerGallery(extension: vscode.Uri, service: SizeService, metadata: MetadataService): vscode.Disposable {
+type CompressCopy = (uri: vscode.Uri) => Promise<{ target: vscode.Uri }>
+
+export function registerGallery(extension: vscode.Uri, service: SizeService, metadata: MetadataService, compressCopy: CompressCopy): vscode.Disposable {
   return vscode.window.registerCustomEditorProvider(galleryType, {
     openCustomDocument: (uri: vscode.Uri) => ({
       uri,
       dispose() {},
     }),
     resolveCustomEditor: (document: vscode.CustomDocument, panel: vscode.WebviewPanel, token: vscode.CancellationToken) =>
-      renderGallery(panel, token, extension, document.uri, service, metadata),
+      renderGallery(panel, token, extension, document.uri, service, metadata, compressCopy),
   })
 }
 
-async function renderGallery(panel: vscode.WebviewPanel, token: vscode.CancellationToken, extension: vscode.Uri, source: vscode.Uri, service: SizeService, metadata: MetadataService): Promise<void> {
+async function renderGallery(panel: vscode.WebviewPanel, token: vscode.CancellationToken, extension: vscode.Uri, source: vscode.Uri, service: SizeService, metadata: MetadataService, compressCopy: CompressCopy): Promise<void> {
   const folder = vscode.Uri.joinPath(source, '..')
   const images = await galleryImages(folder, source)
   const dist = vscode.Uri.joinPath(extension, 'dist')
@@ -82,13 +91,15 @@ async function renderGallery(panel: vscode.WebviewPanel, token: vscode.Cancellat
   }
   const view = panel.webview
   const directory = vscode.workspace.asRelativePath(folder, true) || posix.basename(folder.path)
-  const items = images.map(uri => ({
+  const galleryItem = (uri: vscode.Uri) => ({
+    compressible: Boolean(imageFormat(uri.path)),
     name: posix.basename(uri.path),
     path: uri.fsPath,
     folder: directory,
     src: view.asWebviewUri(uri).toString(),
     localJpeg: uri.scheme === 'file' && /\.jpe?g$/i.test(uri.path),
-  }))
+  })
+  const items = images.map(galleryItem)
   const positions = new Map(images.map((uri, index) => [
     uri.toString(),
     index,
@@ -105,7 +116,7 @@ async function renderGallery(panel: vscode.WebviewPanel, token: vscode.Cancellat
     void vscode.workspace.fs.stat(uri).then(({ size }) => {
       if (request !== generation) { return }
       const { units, decimalPlaces } = service.settings(uri)
-      const value = `${formatSize(size, units, decimalPlaces)} (${size.toLocaleString('en-US')} bytes)`
+      const value = formatSize(size, units, decimalPlaces)
       void view.postMessage({ type: 'size', index, value })
     }, () => { /* An unreadable file can still have cached metadata. */ })
 
@@ -143,6 +154,32 @@ async function renderGallery(panel: vscode.WebviewPanel, token: vscode.Cancellat
       else if (message.type === 'retryMetadata' && message.index === current) {
         await details()
       }
+      else if (message.type === 'compress' && message.index === current && items[current]!.compressible) {
+        try {
+          const { target } = await compressCopy(images[current]!)
+          if (!galleries.has(panel)) { return }
+          const item = galleryItem(target)
+          const existing = positions.get(target.toString())
+          if (existing === undefined) {
+            positions.set(target.toString(), images.length)
+            images.push(target)
+            items.push(item)
+          }
+          await view.postMessage({
+            type: 'compressionDone',
+            item,
+            existing,
+          })
+        }
+        catch (error) {
+          if (!(error instanceof vscode.CancellationError)) {
+            void vscode.window.showErrorMessage(t('Compression failed: {0}', error instanceof Error
+              ? t(error.message)
+              : String(error)))
+          }
+          if (galleries.has(panel)) { await view.postMessage({ type: 'compressionDone' }) }
+        }
+      }
       else if (message.type === 'copyPath' && message.index === current) {
         await vscode.env.clipboard.writeText(images[current]!.fsPath)
         await view.postMessage({ type: 'copied', index: message.index })
@@ -155,7 +192,11 @@ async function renderGallery(panel: vscode.WebviewPanel, token: vscode.Cancellat
       void details()
     }
   })
+  const locale = vscode.workspace.onDidChangeConfiguration((event) => {
+    if (event.affectsConfiguration('assetMeter.language')) { view.html = galleryHtml(view, dist) }
+  })
   panel.onDidDispose(() => {
+    locale.dispose()
     galleries.delete(panel)
     generation++
     listener.dispose()

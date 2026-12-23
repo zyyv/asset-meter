@@ -8,13 +8,15 @@ import { AssetTreeActions } from './assetTreeActions'
 import { BatchImageCompression } from './compression/batch'
 import { ImageCompression } from './compression/preview'
 import { SizeDecorationProvider } from './decorations'
+import { setLanguage, t } from './i18n'
 import { ImageClipboard } from './imageClipboard'
 import { registerGallery, selectGalleryImage } from './metadata/gallery'
 import { previewImage } from './metadata/preview'
 import { MetadataService } from './metadata/service'
 import { getNativePatchStatus, installNativePatch, restoreNativePatch } from './nativePatch'
-import { assetResource, deleteResource, registerResourceActions } from './resourceActions'
+import { assetResource, assetResources, deleteResource, registerResourceActions } from './resourceActions'
 import { SizeService } from './service'
+import { registerSettings } from './settingsPanel'
 import { SvgPreview } from './svgPreview'
 
 export interface AssetMeterApi {
@@ -26,6 +28,8 @@ export type { CompressionContext, CompressionInput, CompressionPlugin } from './
 export type { CompressionJob } from './compression/runner'
 
 export async function activate(context: vscode.ExtensionContext): Promise<AssetMeterApi> {
+  const updateLanguage = () => setLanguage(vscode.workspace.getConfiguration('assetMeter').get('language', 'auto'), vscode.env.language)
+  updateLanguage()
   const output = vscode.window.createOutputChannel('Asset Meter', { log: true })
   context.subscriptions.push(output)
   output.info(`Activating ${context.extension.id} ${context.extension.packageJSON.version}; VS Code ${vscode.version}`, JSON.stringify({ appRoot: vscode.env.appRoot, remoteName: vscode.env.remoteName }))
@@ -106,7 +110,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
   context.subscriptions.push(
     service,
     metadata,
-    registerGallery(context.extensionUri, service, metadata),
+    registerGallery(context.extensionUri, service, metadata, uri => batchCompression.compressCopy(uri)),
     assetTree,
     assetView,
     decorations,
@@ -117,10 +121,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
     vscode.commands.registerCommand('assetMeter.openFile', async (uri: vscode.Uri) => {
       if (!await selectGalleryImage(uri)) { await assetActions.open(uri) }
     }),
+    vscode.commands.registerCommand('assetMeter.compareImage', (resource?: AssetResource) => compression.compress(assetResource(resource))),
     registerResourceActions({
       openSvg: uri => svgPreview.open(uri),
       previewImage,
-      compressImage: uri => compression.compress(uri),
+      compressImage: uris => batchCompression.compressSelection(uris),
       compressImages: uris => batchCompression.compress(uris),
       copyRelativePath: uri => uri && assetActions.copy(uri, 'relative'),
       copyAbsolutePath: uri => uri && assetActions.copy(uri, 'absolute'),
@@ -134,6 +139,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
     vscode.workspace.onDidDeleteFiles((event) => { event.files.forEach(queue) }),
     vscode.workspace.onDidRenameFiles((event) => { event.files.forEach((file) => { queue(file.oldUri); queue(file.newUri) }) }),
     vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration('assetMeter.language')) { updateLanguage() }
       if (event.affectsConfiguration('assetMeter') || event.affectsConfiguration('explorer.decorations')) {
         service.invalidate(undefined, true)
         for (const folder of vscode.workspace.workspaceFolders ?? []) { service.settings(folder.uri) }
@@ -146,7 +152,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
     vscode.commands.registerCommand('assetMeter.diagnose', async (resource?: AssetResource) => {
       output.show(true)
       const uri = assetResource(resource) ?? vscode.window.activeTextEditor?.document.uri ?? (await vscode.window.showOpenDialog({
-        title: 'Asset Meter: Select a file or folder to diagnose',
+        title: t('Asset Meter: Select a file or folder to diagnose'),
         canSelectFiles: true,
         canSelectFolders: true,
         canSelectMany: false,
@@ -167,18 +173,29 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
       }
       catch (error) { output.error(`File matching diagnosis failed: ${uri.toString()}`, error) }
     }),
-    vscode.commands.registerCommand('assetMeter.openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${context.extension.id}`)),
+    registerSettings(context, compression.plugins),
+    vscode.commands.registerCommand('assetMeter.compressFolder', async (resource?: AssetResource, selection?: readonly AssetResource[]) => {
+      const folders = resource
+        ? assetResources(resource, selection)
+        : await vscode.window.showOpenDialog({
+            canSelectFolders: true,
+            canSelectFiles: false,
+            canSelectMany: true,
+          })
+      if (!folders?.length) { return }
+      await batchCompression.compressFolders(folders, uri => !!vscode.workspace.getWorkspaceFolder(uri) && service.isExcluded(uri))
+    }),
     vscode.commands.registerCommand('assetMeter.installNativePatch', async () => {
       try {
         output.info('Installing native Explorer patch.')
         const result = await installNativePatch(vscode.env.appRoot)
         output.info('Native Explorer patch installed; reload required.', JSON.stringify(result))
-        const action = await vscode.window.showInformationMessage('Native Explorer patch installed. Original files are backed up. Reload to show file counts followed by sizes.', 'Reload Window')
+        const action = await vscode.window.showInformationMessage(t('Native Explorer patch installed. Original files are backed up. Reload to show file counts followed by sizes.'), t('Reload Window'))
         if (action) { await vscode.commands.executeCommand('workbench.action.reloadWindow') }
       }
       catch (error) {
         output.error('Native Explorer patch installation failed.', error)
-        void vscode.window.showErrorMessage(`Asset Meter patch installation failed: ${error instanceof Error
+        void vscode.window.showErrorMessage(`${t('Asset Meter patch installation failed: ')}${error instanceof Error
           ? error.message
           : String(error)}`)
       }
@@ -188,12 +205,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
         output.info('Restoring original VS Code files.')
         const result = await restoreNativePatch(vscode.env.appRoot)
         output.info('Original VS Code files restored; reload required.', JSON.stringify(result))
-        const action = await vscode.window.showInformationMessage('Original VS Code files restored. Backups are retained. Reload the window to apply the change.', 'Reload Window')
+        const action = await vscode.window.showInformationMessage(t('Original VS Code files restored. Backups are retained. Reload the window to apply the change.'), t('Reload Window'))
         if (action) { await vscode.commands.executeCommand('workbench.action.reloadWindow') }
       }
       catch (error) {
         output.error('Native Explorer patch restoration failed.', error)
-        void vscode.window.showErrorMessage(`Asset Meter patch restoration failed: ${error instanceof Error
+        void vscode.window.showErrorMessage(`${t('Asset Meter patch restoration failed: ')}${error instanceof Error
           ? error.message
           : String(error)}`)
       }
@@ -211,8 +228,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
           : vscode.ConfigurationTarget.Global
       await config.update('displayMode', mode, target)
       vscode.window.setStatusBarMessage(`Asset Meter: ${mode === 'always'
-        ? 'Always show sizes'
-        : 'Show sizes on row hover'}`, 2500)
+        ? t('Always show sizes')
+        : t('Show sizes on row hover')}`, 2500)
     }),
     new vscode.Disposable(() => { if (timer) { clearTimeout(timer) } pending.clear() }),
   )
@@ -221,9 +238,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
     void context.globalState.update(noticeKey, true)
     void vscode.window.showInformationMessage(
       patchStatus.needsUpgrade
-        ? 'Update the native Explorer patch to use consistent size colors in Explorer and Asset Meter. Original backups will be preserved.'
-        : 'Full inline labels require a reversible VS Code patch. It triggers an integrity warning and must be reapplied after editor updates.',
-      patchStatus.needsUpgrade ? 'Update Patch' : 'Install Patch',
+        ? t('Update the native Explorer patch to use consistent size colors in Explorer and Asset Meter. Original backups will be preserved.')
+        : t('Full inline labels require a reversible VS Code patch. It triggers an integrity warning and must be reapplied after editor updates.'),
+      patchStatus.needsUpgrade
+        ? t('Update Patch')
+        : t('Install Patch'),
     ).then((action) => { if (action) { void vscode.commands.executeCommand('assetMeter.installNativePatch') } })
   }
   return {

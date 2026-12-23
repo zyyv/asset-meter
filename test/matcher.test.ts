@@ -6,9 +6,9 @@ import { describe, it } from 'vitest'
 import { ResourceMatcher } from '../src/core/matcher'
 
 const manifest = JSON.parse(readFileSync(join(__dirname, '../package.json'), 'utf8')) as {
-  contributes: { configuration: { properties: Record<string, { default: unknown }> } }
+  contributes: { configuration: { properties: Record<string, { default: unknown }> }[] }
 }
-const properties = manifest.contributes.configuration.properties
+const properties = Object.assign({}, ...manifest.contributes.configuration.map(group => group.properties))
 const defaults: Settings = {
   enabled: true,
   displayMode: 'always',
@@ -86,7 +86,22 @@ describe('published include/exclude defaults', () => {
 
   it('excludes dependencies, version control and metadata even under an included directory', () => {
     const matcher = new ResourceMatcher(defaults)
-    for (const directory of ['node_modules', '.git', '.svn', '.hg']) {
+    for (const directory of [
+      'node_modules',
+      '.git',
+      '.svn',
+      '.hg',
+      'dist',
+      'build',
+      'out',
+      'coverage',
+      '.next',
+      '.nuxt',
+      '.output',
+      '.svelte-kit',
+      '.vercel',
+      '.astro',
+    ]) {
       for (const path of [directory, `assets/${directory.toUpperCase()}`, `assets/${directory}/nested/logo.png`]) {
         assert.equal(matcher.isExcluded(path), true, path)
         assert.equal(matcher.matches(path), false, path)

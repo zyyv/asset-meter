@@ -1,7 +1,10 @@
 /* global acquireVsCodeApi, document, window, ResizeObserver */
 import { parse } from 'exifr/dist/lite.esm.mjs'
+import { setLanguage, t } from '../i18n'
 import { normalizeMetadata } from './normalize'
 import { galleryMetadata } from './presentation/gallery'
+
+setLanguage(document.documentElement.lang)
 
 const api = acquireVsCodeApi()
 const byId = id => document.getElementById(id)
@@ -129,7 +132,7 @@ const copy = byId('copy')
 copy.onclick = () => api.postMessage({ type: 'copyPath', index })
 function resetCopy() {
   copy.firstChild.className = 'codicon codicon-copy'
-  copy.title = 'Copy absolute path'
+  copy.title = t('Copy absolute path')
 }
 let copyTimer
 
@@ -141,7 +144,7 @@ function renderSection(id, rows) {
     const glyph = document.createElement('span')
     glyph.className = `codicon codicon-${icon || 'tag'}`
     glyph.setAttribute('aria-hidden', 'true')
-    term.append(glyph, label)
+    term.append(glyph, t(label))
     const description = document.createElement('dd')
     description.textContent = value
     if (title) { description.title = title }
@@ -179,8 +182,6 @@ function basic() {
     rows.push({
       ...field,
       icon: 'database',
-      title: field.value,
-      value: field.value.replace(/ \([\d,]+ bytes\)$/, ''),
     })
   }
   renderSection('basic', rows)
@@ -189,7 +190,7 @@ function basic() {
 const retry = byId('retryMetadata')
 retry.onclick = () => {
   retry.disabled = true
-  byId('exifStatus').textContent = 'Reading metadata…'
+  byId('exifStatus').textContent = t('Reading metadata…')
   requestDetails('retryMetadata', index)
 }
 
@@ -210,15 +211,17 @@ function renderTags(data) {
   status.hidden = data?.status === 'unsupported' || camera.length > 0
   retry.hidden = data?.status !== 'error'
   retry.disabled = false
-  if (!data) { status.textContent = 'Reading metadata…' }
+  if (!data) { status.textContent = t('Reading metadata…') }
   else if (data.status === 'error') {
     status.textContent = data.error
-      ? `Could not read image metadata. ${data.error}`
-      : 'Could not read image metadata.'
+      ? `${t('Could not read image metadata.')} ${data.error}`
+      : t('Could not read image metadata.')
   }
-  else if (data?.hasExif) { status.textContent = 'No camera settings in EXIF.' }
-  else { status.textContent = 'No EXIF camera data found.' }
-  byId('camera').querySelector('summary').lastChild.textContent = data?.hasExif ? 'EXIF · Camera & exposure' : 'Camera & exposure'
+  else if (data?.hasExif) { status.textContent = t('No camera settings in EXIF.') }
+  else { status.textContent = t('No EXIF camera data found.') }
+  byId('camera').querySelector('summary').lastChild.textContent = data?.hasExif
+    ? t('EXIF · Camera & exposure')
+    : t('Camera & exposure')
 }
 
 // Keep the displayed frame and its details together while the next file decodes.
@@ -292,7 +295,12 @@ function requestDetails(type, next) {
   fallbackTimer = window.setTimeout(() => {
     void readHeader(id)
     fallbackTimer = window.setTimeout(() => {
-      if (!receivedReply && !fallbackDetails) { deliver({ status: 'error', error: 'The metadata request timed out.' }) }
+      if (!receivedReply && !fallbackDetails) {
+        deliver({
+          status: 'error',
+          error: t('The metadata request timed out.'),
+        })
+      }
     }, 5000)
   }, 300)
 }
@@ -309,11 +317,31 @@ function showDetails(data) {
   byId('notice').hidden = !data?.truncated
 }
 
+const compress = byId('compress')
+let compressing = false
+function updateCompression() {
+  const supported = items[index]?.compressible
+  compress.disabled = compressing || !supported || index !== requested
+  compress.title = compressing
+    ? t('Compressing…')
+    : supported
+      ? compress.getAttribute('aria-label')
+      : t('Compression supports JPEG, PNG and WebP')
+  compress.querySelector('svg').toggleAttribute('hidden', compressing)
+  compress.querySelector('span').hidden = !compressing
+}
+compress.onclick = () => {
+  compressing = true
+  updateCompression()
+  api.postMessage({ type: 'compress', index })
+}
+
 async function select(target, refresh = false) {
   if (!items.length) { return }
   const next = (target + items.length) % items.length
   if (!refresh && next === requested && (pendingImage || !photo.hidden)) { return }
   requested = next
+  updateCompression()
   const item = items[next]
   if (!refresh) { requestDetails('select', next) }
 
@@ -334,12 +362,15 @@ async function select(target, refresh = false) {
   photo = image
   // Give SVGs without intrinsic dimensions a stable base width.
   photo.width = photo.naturalWidth
-  byId('status').textContent = image.hidden ? 'Unable to display this image. The file may be unavailable or unsupported.' : ''
+  byId('status').textContent = image.hidden
+    ? t('Unable to display this image. The file may be unavailable or unsupported.')
+    : ''
 
   const changed = index !== next
   if (changed) {
     strip.children[index]?.removeAttribute('aria-current')
     index = next
+    updateCompression()
     const thumb = strip.children[index]
     thumb.setAttribute('aria-current', 'true')
     thumb.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -409,20 +440,34 @@ async function drawThumbnail(button) {
   }
 }
 
+function thumbnail(item, i) {
+  const button = document.createElement('button')
+  button.title = item.name
+  button.dataset.index = String(i)
+  button.setAttribute('aria-label', item.name)
+  thumbnailObserver.observe(button)
+  button.onclick = () => select(i)
+  return button
+}
+
 window.addEventListener('message', ({ data }) => {
   if (data.type === 'init') {
     items = data.items
-    strip.replaceChildren(...items.map((item, i) => {
-      const button = document.createElement('button')
-      button.title = item.name
-      button.dataset.index = String(i)
-      button.setAttribute('aria-label', item.name)
-      thumbnailObserver.observe(button)
-      button.onclick = () => select(i)
-      return button
-    }))
+    strip.replaceChildren(...items.map(thumbnail))
     byId('prev').disabled = byId('next').disabled = items.length < 2
     select(data.current)
+  }
+  else if (data.type === 'compressionDone') {
+    compressing = false
+    updateCompression()
+    if (!data.item) { return }
+    if (data.existing === undefined) {
+      items.push(data.item)
+      strip.append(thumbnail(data.item, items.length - 1))
+      byId('prev').disabled = byId('next').disabled = false
+      byId('count').textContent = `${index + 1} / ${items.length}`
+    }
+    select(data.existing ?? items.length - 1)
   }
   else if (data.type === 'navigate' && items[data.index]) {
     select(data.index)
@@ -450,7 +495,7 @@ window.addEventListener('message', ({ data }) => {
   }
   else if (data.index === index && data.type === 'copied') {
     copy.firstChild.className = 'codicon codicon-check'
-    copy.title = 'Copied'
+    copy.title = t('Copied')
     window.clearTimeout(copyTimer)
     copyTimer = window.setTimeout(resetCopy, 1600)
   }

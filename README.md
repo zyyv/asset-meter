@@ -52,6 +52,8 @@ Right-click a resource and choose **Delete** in the separate bottom group to rem
 
 Hover over a JPEG, PNG, GIF, WebP, AVIF, SVG, ICO or BMP in this view to see an image preview above **Path** and **Size** (including exact bytes). Previews support local and Remote Development files. Other files and virtual filesystem resources show text details; folders also retain their file counts and totals.
 
+Right-click a folder in Explorer or Asset Meter and choose **Open in Asset Meter** to browse images directly inside it. The gallery toolbar’s **Compress** button saves a JPEG, PNG or WebP beside the original using local jSquash compression by default. For example, `photo.jpg` becomes `photo.compressed.jpg`. Existing copies are kept and numbered. The gallery switches to the saved copy. VS Code notifications show progress and the result, for example `6 MB → 1.5 MB · 75.0% smaller`. Copies are kept even when the size does not decrease.
+
 Images with embedded metadata show **`ⓘ`** before their statistics in the Asset Meter view. Their hover includes EXIF, GPS, XMP, IPTC, ICC or PNG text fields. Right-click an image in either Explorer or Asset Meter and choose **Open in Asset Meter** to browse the folder in a modal over the current workbench. Press **Esc** to dismiss it. When modal editors are unavailable or disabled, the gallery opens in a regular tab. Use thumbnails or the arrow keys to switch images, scroll to zoom continuously around the pointer between 10% and 800%, and drag to pan. The zoom buttons use fixed steps. Click the percentage to reset to 100%. Fit to window can go below 10% for large images. The sidebar button toggles image details. Expand Image, EXIF · Camera & exposure, GPS location or Metadata to inspect the file. Hover over the folder to see the full path, or use the copy button beside the filename. Hovers separate basic information with a centered `--------   MetaData   --------` heading, followed by key/value rows for camera/lens, shooting parameters, capture time and dimensions. Path, Size and metadata use the normal tooltip font in a borderless two-column layout: muted keys align left, values align right, with a visible gap. Each key has a muted built-in Codicon 4px before its text. Keys and values share a first-line text baseline in one flat layout, with no additional icon dependency or image download. Keys start beside the first line of wrapped values; metadata groups are separated by a blank line. Dates, dimensions, focal lengths, color and GPS values are formatted for readability; unrated values, normal orientation, firmware and duplicate dates are omitted from the summary. The gallery groups the same formatted values in collapsible sections. Both omit the entire Metadata section when no valid data is available. EXIF retains common shooting information, filtering out version numbers, internal structures, calibration data and binary blocks. Identical fields are displayed once. Unsupported formats retain basic details; image rendering depends on the editor's format support.
 
 Metadata is parsed on demand with `exifr` in a separate worker, independently of size scans. Hovers and Markdown previews share a 256-resource LRU cache and deduplicate concurrent requests, including cached empty and failed results. File changes, deletes, renames and manual refreshes invalidate the cache. One reusable worker processes jobs serially, with a 10-second timeout and a 15-second idle shutdown. Local files use segment reads; remote and virtual files are limited to 32 MiB. PNG / WebP metadata segments are limited to 8 MiB; PNG decompression also shares an 8 MiB total budget. Large values are abbreviated, and hovers show a photo summary with up to four additional fields; the full preview uses the same cached data.
@@ -66,14 +68,16 @@ Click an SVG in Explorer or the Asset Meter view to open editable source on the 
 
 ## Compress images
 
-Open a **JPEG, PNG or WebP** image in VS Code's built-in image preview and click **Compress Image** in the editor toolbar. You can also right-click an image in Explorer or run **Asset Meter: Compress Image**.
+Use the compression icon in the gallery or built-in image preview, or right-click one or more images in Explorer or Asset Meter and choose **Compress Image**. One click saves new copies beside the originals using your settings. Defaults are local jSquash, original format and quality 75.
+
+To review the result before saving, run **Asset Meter: Compare Compression…** from the Command Palette.
 
 1. Choose a compression plugin from the picker: **jSquash** runs locally; **TinyPNG** uploads the image to its API. In the comparison, use the **Plugin** dropdown and **Compress Again** to try another plugin.
 2. Inspect the original and compressed sizes, savings, and image comparison. Switch between side by side and slider views, or inspect at 100% zoom.
 3. Click **Save Result…**, then choose **Save As** or **Overwrite Original**, with **Allow Once** or **Always Allow**.
 4. Choose **Discard** to close without saving. A successful save refreshes Explorer sizes.
 
-**Save As** suggests `name.compressed.ext` and confirms before replacing an existing destination. **Overwrite Original** refuses to replace a source that changed after compression or has unsaved edits. **Always Allow** remembers the save action in User Settings; every compression still waits for **Save Result…**. Reset `assetMeter.compression.saveBehavior` to `"ask"` to revoke that permission.
+**Save As** suggests `name.compressed.ext` and confirms before replacing an existing destination. **Overwrite Original** refuses to replace a source that changed after compression or has unsaved edits. **Always Allow** remembers the save action in User Settings; each comparison still waits for **Save Result…**. Reset `assetMeter.compression.saveBehavior` to `"ask"` to revoke that permission.
 
 | Format | jSquash codec | Behavior |
 | --- | --- | --- |
@@ -81,9 +85,9 @@ Open a **JPEG, PNG or WebP** image in VS Code's built-in image preview and click
 | PNG | Oxipng | Lossless; quality setting does not apply |
 | WebP | libwebp | Lossy; configurable quality |
 
-Compression preserves the format and dimensions, applying JPEG orientation to the pixels. Metadata preservation is not guaranteed. Animated PNG/WebP, inputs larger than 50 MiB and images above 40 million pixels are rejected. If the result is not smaller, saving is disabled. jSquash runs in a cancellable worker using locally bundled [codecs](https://github.com/jamsinclair/jSquash). TinyPNG supports the same three formats and chooses compression quality automatically.
+By default, compression preserves the format and dimensions, applying JPEG orientation to the pixels. Metadata preservation is not guaranteed. Animated PNG/WebP, inputs larger than 50 MiB and images above 40 million pixels are rejected. If the result is not smaller, saving from the comparison is disabled. jSquash runs in a cancellable worker using locally bundled [codecs](https://github.com/jamsinclair/jSquash). TinyPNG supports the same three formats and chooses compression quality automatically.
 
-To use TinyPNG, [get an API key](https://tinypng.com/developers), then set `assetMeter.compression.tinypng.apiKey` in **User Settings**. The key is stored as plain text, excluded from Settings Sync, and never sent to the comparison webview. Each compression uploads the original image and uses your TinyPNG API quota; switching the dropdown alone does not send a request. Set `assetMeter.compression.plugin` to `"tinypng"` to show it first in the picker. Requests follow the [TinyPNG HTTP API](https://tinypng.com/developers/reference).
+Open the gear in the Asset Meter view and select **Compression**. jSquash shows format and quality controls. Choose **TinyPNG**, then **Set key…** to enter an [API key](https://tinypng.com/developers). New keys use VS Code SecretStorage. Legacy plaintext keys in user settings remain readable and are not deleted automatically. TinyPNG uploads images, uses your API quota, chooses quality automatically and preserves the source format.
 
 Failed API calls show an error and leave the original unchanged. A failed **Compress Again** keeps the previous successful result and restores the controls. Retry manually or choose another plugin; requests are not automatically retried. Saving stays disabled until both comparison images decode successfully, so undecodable output cannot be saved through the comparison.
 
@@ -91,7 +95,9 @@ Other extensions can register compressors through `await vscode.extensions.getEx
 
 ## Batch compression, format conversion and quality
 
-In the **Asset Meter** panel, use **Cmd/Ctrl-click** to select images or **Shift-click** to select a range. Right-click a selected image and choose **Compress / Convert Images…**. The same command is available in Explorer and the Command Palette (with a multi-file picker).
+Right-click a folder in Explorer or Asset Meter and choose **Compress Images in Folder**. It scans subfolders for JPEG, PNG and WebP files, skipping symbolic links, workspace exclusions and generated `.compressed` copies. Notifications show cancellable progress and total size changes for saved images, or a notice if no images qualify.
+
+For one-off options, run **Asset Meter: Compress / Convert Images With Options…** from the Command Palette and select your files.
 
 1. Choose the output format: **JPEG**, **PNG**, **WebP**, or **Keep original format** (default).
 2. Choose a compatible plugin. **jSquash** supports local conversion between JPEG, PNG and WebP. PNG/WebP preserve transparency; JPEG composites transparent pixels onto white. JPEG orientation is applied to the pixels. TinyPNG is available when preserving formats.
@@ -113,7 +119,7 @@ Open **Settings → Extensions → Asset Meter**, or add this example to `.vscod
   "assetMeter.displayMode": "always",
   "assetMeter.svgOpenMode": "both",
   "assetMeter.include": ["**/*.{jpg,jpeg,png,svg,webp,woff2}", "**/{assets,public,images,fonts}"],
-  "assetMeter.exclude": ["**/.git/**", "**/node_modules/**", "**/.DS_Store"],
+  "assetMeter.exclude": ["**/.git/**", "**/node_modules/**", "**/.svn/**", "**/.hg/**", "**/{dist,build,out,coverage,.next,.nuxt,.output,.svelte-kit,.vercel,.astro}/**", "**/.DS_Store"],
   "assetMeter.showFileCount": true,
   "assetMeter.fileCountMode": "recursive",
   "assetMeter.units": "decimal",
@@ -128,11 +134,12 @@ Configured arrays **replace** the defaults. Matching uses [picomatch](https://gi
 
 | Setting | Default | Description |
 | --- | --- | --- |
+| `assetMeter.language` | `auto` | Use the VS Code language, English (`en`) or Simplified Chinese (`zh-CN`) for the gallery, compression UI and prompts. Native commands and settings follow VS Code. |
 | `assetMeter.enabled` | `true` | Enable size calculations and decorations. |
 | `assetMeter.svgOpenMode` | `"both"` | **Both**: editable source and live image preview side by side. **Image** (`"image"`): preview only. **Code** (`"code"`): source only. Applies to Explorer and the Asset Meter view. |
 | `assetMeter.displayMode` | `"always"` | Keep labels visible, with compact badges or `ⓘ` without the patch. `"hover"` shows full counts and sizes on row hover with the patch, or tooltips without it. |
 | `assetMeter.include` | Common asset formats and folders | Workspace-relative glob patterns for files and folders; supports `**`, `*`, braces, extglobs and negated patterns. `"**/*"` matches all resources; `[]` hides decorations. Does not limit folder totals. |
-| `assetMeter.exclude` | VCS, dependencies, `.DS_Store` | Workspace-relative glob patterns. Matching resources and their descendants are excluded from decorations and totals. |
+| `assetMeter.exclude` | VCS, dependencies, build outputs, `.DS_Store` | Workspace-relative glob patterns. Matching resources and their descendants are excluded from decorations and totals. |
 | `assetMeter.showFileCount` | `true` | Show the file count before folder size. |
 | `assetMeter.fileCountMode` | `"recursive"` | Count all descendants; `"direct"` counts immediate child files. Sizes always include descendants. |
 | `assetMeter.units` | `"decimal"` | Base 1000: KB / MB / GB. `"binary"` uses KiB / MiB / GiB. |
@@ -141,8 +148,8 @@ Configured arrays **replace** the defaults. Matching uses [picomatch](https://gi
 | `assetMeter.fileColorThresholdsMiB` | `[0.25, 1, 5]` | Yellow, orange and red file thresholds. Values are sorted. |
 | `assetMeter.folderColorThresholdsMiB` | `[10, 50, 100]` | Yellow, orange and red folder thresholds. Values are sorted. |
 | `assetMeter.refreshDelay` | `400` | Batch filesystem events for 100–5000 milliseconds. |
-| `assetMeter.compression.plugin` | `"jsquash"` | Preferred plugin shown first in the picker: `jsquash`, `tinypng`, or a registered plugin ID. |
-| `assetMeter.compression.tinypng.apiKey` | `""` | TinyPNG API key in User Settings only; plain text, excluded from Settings Sync. |
+| `assetMeter.compression.plugin` | `"jsquash"` | One-click plugin ID in User Settings. Choosing `tinypng` uploads images and uses API quota. |
+| `assetMeter.compression.outputFormat` | `"original"` | Preserve the format or automatically convert to `jpeg`, `png` or `webp`. JPEG fills transparent areas with white. |
 | `assetMeter.compression.quality` | `75` | jSquash JPEG/WebP quality from 1 to 100. jSquash PNG is lossless; TinyPNG ignores this setting. |
 | `assetMeter.compression.saveBehavior` | `"ask"` | `"ask"`, `"saveAs"` or `"overwrite"`. Only User Settings can grant remembered save permission. |
 
@@ -150,7 +157,7 @@ Default file pattern: `**/*.{jpg,jpeg,png,gif,webp,avif,svg,ico,bmp,heic,mp4,web
 
 Default folder pattern: `**/{assets,public,static,images,img,media,fonts}`. Matching a folder does not automatically decorate its subfolders.
 
-Default exclusions: `**/.git/**`, `**/node_modules/**`, `**/.svn/**`, `**/.hg/**`, `**/.DS_Store`.
+Default exclusions: `**/.git/**`, `**/node_modules/**`, `**/.svn/**`, `**/.hg/**`, `**/{dist,build,out,coverage,.next,.nuxt,.output,.svelte-kit,.vercel,.astro}/**`, `**/.DS_Store`.
 
 ### Size colors
 
@@ -172,9 +179,11 @@ Customize `assetMeter.sizeWarning`, `assetMeter.sizeLarge` and `assetMeter.sizeC
 | **Asset Meter: Refresh Sizes** | Recalculate sizes and folder totals. |
 | **Asset Meter: Toggle Always / Hover** | Toggle always-visible labels and labels shown on row hover. |
 | **Asset Meter: Open Settings** | Open this extension's settings. |
+| **Asset Meter: Compress Images in Folder** | Recursively compress images and save copies beside each original. |
 | **Asset Meter: Show Logs** | Open the Asset Meter log in the Output panel. |
 | **Asset Meter: Diagnose File Matching** | Log matching reasons, effective configuration, sizes and patch status for a resource. |
-| **Asset Meter: Compress Image** | Compress an image and open its comparison. |
+| **Asset Meter: Compress Image** | Save compressed copies using your settings. |
+| **Asset Meter: Compare Compression…** | Review the result before saving. |
 | **Asset Meter: Install / Reapply Native Explorer Patch** | Install, upgrade or reapply the optional patch. |
 | **Asset Meter: Restore Native Explorer Patch** | Restore the original desktop program files. |
 

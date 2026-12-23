@@ -45,6 +45,12 @@ export class CompressionRegistry {
     }
   }
 
+  list(): CompressionPlugin[] {
+    return [
+      ...this.plugins.values(),
+    ]
+  }
+
   get(id: string): CompressionPlugin {
     const plugin = this.plugins.get(id)
     if (!plugin) { throw new Error(`Compression plugin "${id}" is not available. Choose another plugin.`) }

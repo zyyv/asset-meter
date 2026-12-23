@@ -115,7 +115,9 @@ try {
       hasText: new RegExp(`^${name.replaceAll('.', '\\.')}\\b`),
     }).first().dblclick()
     await page.locator('.editor-actions .action-label[aria-label*="Compress Image"]').first().waitFor({ state: 'visible' })
-    await page.locator('.editor-actions .action-label[aria-label*="Compress Image"]').first().click()
+    await page.keyboard.press('F1')
+    await quickInput().fill('>Asset Meter: Compare Compression')
+    await page.locator('.quick-input-list .monaco-list-row').filter({ hasText: 'Compare Compression' }).first().click()
     await page.getByText(plugin, { exact: true }).last().click()
   }
   async function openImage(name, plugin = 'jSquash') {
@@ -166,7 +168,7 @@ try {
   assert.match(await frame.locator('#plugin-description').textContent(), /uploads images/)
   assert.equal(await frame.locator('#save').isEnabled(), false, 'Changing plugin requires compression before saving')
   await frame.locator('#recompress').click()
-  await waitFor(async () => (await frame.locator('#status').textContent()).includes('tinypng.apiKey'), 'missing API key feedback')
+  await waitFor(async () => (await frame.locator('#status').textContent()).includes('TinyPNG API key'), 'missing API key feedback')
   assert.equal(await frame.locator('#plugin').inputValue(), 'jsquash', 'Failed compression restores the plugin of the visible result')
   assert.equal(await frame.locator('#save').isEnabled(), true)
   const resultId = await frame.locator('body').getAttribute('data-result-id')
@@ -274,28 +276,24 @@ try {
     hasText: new RegExp(`^sample\\.${extension}$`),
   })
   const sources = await Promise.all(['png', 'jpg'].map(extension => readFile(path.join(workspace, `sample.${extension}`))))
+  async function configureCompression(outputFormat, quality = 75) {
+    const settings = JSON.parse(await readFile(userSettings, 'utf8'))
+    await writeFile(userSettings, JSON.stringify({
+      ...settings,
+      'assetMeter.compression.outputFormat': outputFormat,
+      'assetMeter.compression.quality': quality,
+    }))
+    await delay(1000)
+  }
+  await configureCompression('webp', 82)
   await image('png').click()
   await image('jpg').click({
     modifiers: [prefix],
   })
   assert.equal(await pane.locator('.monaco-list-row.selected').count(), 2, 'Asset Meter supports multi-selection')
   await image('jpg').click({ button: 'right' })
-  await page.getByRole('menuitem', { name: 'Compress / Convert Images…', exact: true }).click()
-  for (const format of [
-    'Keep original format',
-    'JPEG',
-    'PNG',
-    'WebP',
-  ]) {
-    assert.equal(await page.getByText(format, { exact: true }).last().isVisible(), true, `${format} output is offered`)
-  }
-  await page.getByText('WebP', { exact: true }).last().click()
-  assert.equal(await page.getByText('TinyPNG', { exact: true }).count(), 0, 'Only compatible plugins are offered for conversion')
-  await page.getByText('jSquash', { exact: true }).last().click()
-  await quickInput().waitFor({ state: 'visible' })
-  assert.equal(await quickInput().inputValue(), '75', 'Quality starts with the configured value')
-  await quickInput().fill('82')
-  await page.keyboard.press('Enter')
+  await page.getByRole('menuitem', { name: 'Compress Image', exact: true }).click()
+  assert.equal(await quickInput().isVisible(), false)
   await waitFor(async () => (await readFile(path.join(workspace, 'sample.compressed-2.webp'))).length > 0, 'two batch outputs with distinct names')
   await page.getByText(/Asset Meter: Finished: 2 saved, 0 skipped, 0 failed/).last().waitFor()
   for (const [index, extension] of ['png', 'jpg'].entries()) {
@@ -321,21 +319,16 @@ try {
       'png',
       'JPEG',
       'sample.compressed.jpg',
-      '60',
+      60,
     ],
   ]) {
+    await configureCompression(format.toLowerCase(), quality)
     await image(source).click()
     await image(source).click({ button: 'right' })
-    await page.getByRole('menuitem', { name: 'Compress / Convert Images…', exact: true }).click()
-    await page.getByText(format, { exact: true }).last().click()
-    await page.getByText('jSquash', { exact: true }).last().click()
-    if (quality) {
-      await quickInput().waitFor({ state: 'visible' })
-      await quickInput().fill(quality)
-      await page.keyboard.press('Enter')
-    }
+    await page.getByRole('menuitem', { name: 'Compress Image', exact: true }).click()
+    assert.equal(await quickInput().isVisible(), false)
     await waitFor(async () => (await readFile(path.join(workspace, name))).length > 0, `${format} output saved`)
-    await page.getByText(/Asset Meter: Finished: 1 saved, 0 skipped, 0 failed/).last().waitFor()
+    await page.getByText(/Saved .*sample\.compressed/).last().waitFor()
     const bytes = await readFile(path.join(workspace, name))
     if (format === 'PNG') {
       assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')

@@ -5,6 +5,7 @@
     "type": "extensionHost",
     "request": "launch",
     "args": ["--extensionDevelopmentPath=${workspaceFolder}", "${workspaceFolder}/examples/demo"],
+    "env": { "ASSET_METER_DEBUG": "1" },
     "outFiles": ["${workspaceFolder}/dist/**/*.js"],
     "preLaunchTask": "npm: build"
   }]

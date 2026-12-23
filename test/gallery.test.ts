@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { beforeEach, it, vi } from 'vitest'
 import * as vscode from 'vscode'
 import { galleryImages, openGallery } from '../src/metadata/gallery'
+import { previewImage } from '../src/metadata/preview'
 import { resetWorkspace, state, workspaceUris } from './support/workspace'
 
 vi.mock('vscode', async () => ({
@@ -55,4 +56,20 @@ it('uses a normal tab if the modal command is unavailable or disabled', async ()
   state.config.useModal = 'off'
   await openGallery(logo)
   assert.deepEqual(execute.mock.calls.map(call => call[0]), ['vscode.openWith'])
+})
+
+it('opens the first image directly inside a folder', async () => {
+  const first = vscode.Uri.joinPath(assets, '2.jpg')
+  state.entries.set(first.toString(), { type: vscode.FileType.File, size: 2 })
+  await previewImage(assets)
+  assert.equal(vi.mocked(vscode.commands.executeCommand).mock.calls.at(-1)?.[1]?.toString(), first.toString())
+})
+
+it('only shows a notice when there are no direct images', async () => {
+  vi.mocked(vscode.commands.executeCommand).mockClear()
+  state.entries.delete(logo.toString())
+  state.entries.set(vscode.Uri.joinPath(assets, 'nested/other.png').toString(), { type: vscode.FileType.File, size: 2 })
+  await previewImage(assets)
+  assert.equal(vi.mocked(vscode.commands.executeCommand).mock.calls.length, 0)
+  assert.match(vi.mocked(vscode.window.showInformationMessage).mock.calls[0]![0], /No images/)
 })

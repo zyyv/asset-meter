@@ -3,6 +3,7 @@ import { Buffer } from 'node:buffer'
 import { randomBytes } from 'node:crypto'
 import { posix } from 'node:path'
 import * as vscode from 'vscode'
+import { t } from './i18n'
 
 type SvgOpenMode = 'both' | 'image' | 'code'
 
@@ -69,7 +70,7 @@ export class SvgPreview implements vscode.Disposable {
       finally { this.opening = undefined }
     }).catch((error: unknown) => {
       this.log.error(`Failed to open SVG: ${uri.toString()}`, error)
-      void vscode.window.showErrorMessage(`Asset Meter could not open SVG: ${error instanceof Error
+      void vscode.window.showErrorMessage(`${t('Asset Meter could not open SVG: ')}${error instanceof Error
         ? error.message
         : String(error)}`)
     })

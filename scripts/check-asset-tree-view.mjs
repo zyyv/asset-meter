@@ -111,7 +111,7 @@ try {
     }
   `)
   const hero = Buffer.alloc(1536)
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==', 'base64')
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', 'base64')
   const text = Buffer.from('Author\0Asset Meter UI')
   const metadata = Buffer.alloc(text.length + 12)
   metadata.writeUInt32BE(text.length); metadata.write('tEXt', 4); text.copy(metadata, 8)
@@ -414,7 +414,7 @@ try {
     await name(filename).waitFor({ state: 'visible' })
     await page.bringToFront()
     await name(filename).click({ button: 'right' })
-    if (filename === 'logo.svg') { assert.equal(await page.getByRole('menuitem', { name: 'Compress / Convert Images…', exact: true }).count(), 0, 'the SVG context menu belongs to the clicked SVG, even while a PNG is selected') }
+    if (filename === 'logo.svg') { assert.equal(await page.getByRole('menuitem', { name: 'Compress Image', exact: true }).count(), 0, 'the SVG context menu belongs to the clicked SVG, even while a PNG is selected') }
     await page.getByRole('menuitem', { name: 'Copy Image', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Copy Image', exact: true }).waitFor({ state: 'hidden' })
     const relativePath = filename === 'hero.png'
@@ -638,6 +638,12 @@ try {
   assert.equal(await dockedImage.evaluate(image => image.naturalWidth), 1)
   assert.ok(await strip.evaluate(node => node === document.querySelector('nav')))
   console.log('Tree navigation reused the gallery and kept the previous frame visible.')
+  await docked.locator('#compress').click()
+  await docked.locator('nav button[title="hero.compressed.png"]').waitFor({ state: 'visible' })
+  await docked.locator('#name').getByText('hero.compressed.png', { exact: true }).waitFor()
+  assert.equal(await docked.locator('#compressionStatus').count(), 0)
+  assert.deepEqual(await readFile(path.join(workspace, 'assets/images/hero.png')), hero)
+  await rm(path.join(workspace, 'assets/images/hero.compressed.png'))
   await rm(studio)
   await rm(path.join(workspace, 'assets/images/second.svg'))
 

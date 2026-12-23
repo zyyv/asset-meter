@@ -200,21 +200,18 @@ it('routes tree nodes and Explorer URI multi-selection to batch compression', ()
   command('assetMeter.compressImages')({ uri: first }, [
     { uri: first },
   ])
-  expect(compressImages.mock.calls).toEqual([
+  expect(compressImages).toHaveBeenCalledExactlyOnceWith([first])
+  expect(compressImage.mock.calls).toEqual([
     [
       [first, second],
     ],
     [
       [first, second],
-    ],
-    [
-      [first],
     ],
   ])
-  expect(compressImage).not.toHaveBeenCalled()
   command('assetMeter.compressImage')(first)
-  expect(compressImage).toHaveBeenCalledExactlyOnceWith(first)
+  expect(compressImage).toHaveBeenLastCalledWith([first])
   command('assetMeter.compressImage')(first, { groupId: 1 })
-  expect(compressImage).toHaveBeenCalledTimes(2)
-  expect(compressImage).toHaveBeenLastCalledWith(first)
+  expect(compressImage).toHaveBeenCalledTimes(4)
+  expect(compressImage).toHaveBeenLastCalledWith([first])
 })

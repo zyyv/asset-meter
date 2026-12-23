@@ -21,6 +21,7 @@ export default defineConfig([
       alwaysBundle: bundledDependencies,
     },
     copy: [
+      { from: 'src/settings.css', to: 'dist' },
       ...['codicon.css', 'codicon.ttf'].map(file => ({
         from: require.resolve(`@vscode/codicons/dist/${file}`),
         to: 'dist',
@@ -93,6 +94,7 @@ export default defineConfig([
   ...[
     { 'compression-preview': 'src/compression/webview.js' },
     { gallery: 'src/metadata/webview.js' },
+    { settings: 'src/settingsWebview.js' },
   ].map(entry => ({
     entry,
     outDir: 'dist',

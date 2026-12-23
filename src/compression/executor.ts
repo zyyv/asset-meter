@@ -9,7 +9,7 @@ export class CompressionExecutor {
   readonly plugins = new CompressionRegistry()
   readonly pool: CompressionPool
 
-  constructor(concurrency: number) {
+  constructor(concurrency: number, private readonly tinyPngKey?: () => Promise<string>) {
     this.pool = new CompressionPool(concurrency)
     this.plugins.register(jsquashPlugin)
     this.plugins.register(createTinyPngPlugin())
@@ -17,6 +17,16 @@ export class CompressionExecutor {
 
   async encode(id: string, input: CompressionInput, context: CompressionContext, signal: AbortSignal): Promise<Uint8Array> {
     signal.throwIfAborted()
+    if (id === 'tinypng' && this.tinyPngKey) {
+      const key = await this.tinyPngKey()
+      signal.throwIfAborted()
+      context = {
+        ...context,
+        getSetting: <T>(name: string, fallback: T) => name === 'tinypng.apiKey'
+          ? key as T
+          : fallback,
+      }
+    }
     const job = this.plugins.start(id, input, context)
     const cancel = () => job.cancel()
     signal.addEventListener('abort', cancel, { once: true })

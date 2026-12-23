@@ -2,6 +2,7 @@ import type { Metrics, Settings } from '../../core/types'
 import type { AssetMetadata } from '../types'
 import * as vscode from 'vscode'
 import { describeMetricFields } from '../../core/format'
+import { t } from '../../i18n'
 import { hasMetadata } from '../normalize'
 import { metadataPresentation } from '../presentation'
 import { hoverInfoHtml, hoverMetadataHtml, hoverWidth } from './hover'
@@ -23,7 +24,7 @@ export function imageHoverMarkdown(uri: vscode.Uri, metrics: Metrics, settings: 
   if (metadata?.status !== 'ready' || !hasMetadata(metadata)) { return markdown }
   const presentation = metadataPresentation(metadata)
   markdown.appendMarkdown(`\n\n${hoverMetadataHtml(presentation.rows)}\n\n`)
-  if (presentation.abbreviated) { appendMarkdownText(markdown, 'Choose “Open in Asset Meter” for more.').appendMarkdown('\n\n') }
-  if (metadata.truncated) { appendMarkdownText(markdown, 'Large metadata values were abbreviated to keep the preview responsive.').appendMarkdown('\n\n') }
+  if (presentation.abbreviated) { appendMarkdownText(markdown, t('Choose “Open in Asset Meter” for more.')).appendMarkdown('\n\n') }
+  if (metadata.truncated) { appendMarkdownText(markdown, t('Large metadata values were abbreviated to keep the preview responsive.')).appendMarkdown('\n\n') }
   return markdown
 }

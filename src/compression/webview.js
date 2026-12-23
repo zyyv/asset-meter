@@ -1,4 +1,7 @@
+import { setLanguage, t } from '../i18n'
 /* global acquireVsCodeApi, document, window */
+setLanguage(document.documentElement.lang)
+
 const vscode = acquireVsCodeApi()
 const save = document.getElementById('save')
 const discard = document.getElementById('discard')
@@ -26,8 +29,8 @@ if (previous?.saved && previous.resultId === resultId) {
   status.textContent = previous.text
   status.classList.add('success')
   setBusy(false)
-  save.textContent = 'Saved'
-  discard.textContent = 'Close'
+  save.textContent = t('Saved')
+  discard.textContent = t('Close')
 }
 // Header validation cannot detect all damaged pixel data. Decode before allowing a save.
 Promise.all([
@@ -38,7 +41,7 @@ Promise.all([
   setBusy(busy)
 }).catch(() => {
   previewReady = false
-  status.textContent = 'The image preview could not be decoded. Saving is disabled. Choose another plugin or compress again.'
+  status.textContent = t('The image preview could not be decoded. Saving is disabled. Choose another plugin or compress again.')
   status.classList.remove('success')
   vscode.postMessage({ type: 'previewError', resultId })
   setBusy(busy)
@@ -52,13 +55,13 @@ discard.addEventListener('click', () => vscode.postMessage({ type: 'discard' }))
 plugin.addEventListener('change', () => {
   pluginDescription.textContent = plugin.selectedOptions[0].dataset.description
   status.textContent = plugin.value === resultPlugin
-    ? 'Review the images, then save. The original has not been changed.'
-    : 'Click Compress Again to use the selected plugin.'
+    ? t('Review the images, then save. The original has not been changed.')
+    : t('Click Compress Again to use the selected plugin.')
   setBusy(false)
 })
 recompress.addEventListener('click', () => {
   setBusy(true)
-  status.textContent = `Compressing with ${plugin.selectedOptions[0].textContent}…`
+  status.textContent = t('Compressing with {0}…', plugin.selectedOptions[0].textContent)
   status.classList.remove('success')
   vscode.postMessage({ type: 'compress', plugin: plugin.value })
 })
@@ -96,6 +99,6 @@ window.addEventListener('message', ({ data }) => {
   discard.disabled = false
   if (data.saved) {
     vscode.setState({ saved: true, text: data.text, resultId })
-    save.textContent = 'Saved'; discard.textContent = 'Close'
+    save.textContent = t('Saved'); discard.textContent = t('Close')
   }
 })

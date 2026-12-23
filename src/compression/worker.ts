@@ -13,7 +13,8 @@ async function compress({ bytes, format, outputFormat = format, quality, wasmDir
     // The low-level API accepts PNG bytes directly and preserves all pixel values.
     const { default: init, optimise } = await import('@jsquash/oxipng/codec/pkg/squoosh_oxipng.js')
     await init(await wasm('squoosh_oxipng_bg.wasm'))
-    return optimise(bytes, 2, false, false)
+    try { return optimise(bytes, 2, false, false) }
+    catch { throw new Error('Could not encode the PNG. Check whether the image data is damaged.') }
   }
   // The decoder applies JPEG EXIF orientation before metadata is removed.
   const input = Uint8Array.from(bytes).buffer
@@ -64,12 +65,15 @@ async function compress({ bytes, format, outputFormat = format, quality, wasmDir
   return new Uint8Array(result)
 }
 
-void compress(workerData as Request).then((bytes) => {
-  parentPort?.postMessage({ bytes })
-}).catch((error) => {
-  parentPort?.postMessage({
+async function run(request: Request) {
+  const result = await compress(request).then(bytes => ({ bytes }), error => ({
     error: error instanceof Error
       ? error.message
       : String(error),
-  })
-})
+  }))
+  if (parentPort) { parentPort.postMessage(result) }
+  else { process.send?.(result) }
+}
+
+if (parentPort) { void run(workerData as Request) }
+else { process.once('message', (request: Request) => { void run(request) }) }

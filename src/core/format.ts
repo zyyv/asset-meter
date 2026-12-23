@@ -1,5 +1,6 @@
 import type { SizeSeverity } from './severity'
 import type { Metrics, Settings } from './types'
+import { t } from '../i18n'
 
 export function formatSize(bytes: number, units: Settings['units'] = 'binary', places = 1): string {
   const base = units === 'binary'
@@ -47,8 +48,8 @@ export function inlineLabel(metrics: Metrics, settings: Settings): string {
   const count = fileCount(metrics, settings)
   return metrics.isDirectory && settings.showFileCount
     ? `${count} ${count === 1
-      ? 'file'
-      : 'files'} · ${size}`
+      ? t('file')
+      : t('files')} · ${size}`
     : size
 }
 
@@ -64,21 +65,21 @@ export function describeMetricFields(metrics: Metrics, settings: Settings): Metr
   const fields: MetricDetail[] = []
   if (metrics.isDirectory && settings.showFileCount) {
     fields.push({ label: 'Files', value: `${fileCount(metrics, settings)} (${settings.fileCountMode === 'direct'
-      ? 'direct children'
-      : 'recursive'})` })
+      ? t('direct children')
+      : t('recursive')})` })
   }
-  if (metrics.isDirectory) { fields.push({ label: 'Folders', value: `${metrics.directories} (recursive)` }) }
+  if (metrics.isDirectory) { fields.push({ label: 'Folders', value: `${metrics.directories} (${t('recursive')})` }) }
   if (metrics.skipped) {
     fields.push({
       label: 'Skipped symbolic links',
       value: String(metrics.skipped),
     })
   }
-  if (metrics.errors) { fields.push({ label: 'Unreadable items', value: `${metrics.errors}. Totals include readable items only.` }) }
-  fields.push({ label: 'Size', value: `${metrics.errors ? '≥ ' : ''}${formatSize(metrics.bytes, settings.units, settings.decimalPlaces)} (${metrics.bytes.toLocaleString('en-US')} bytes)` })
+  if (metrics.errors) { fields.push({ label: 'Unreadable items', value: `${metrics.errors}. ${t('Totals include readable items only.')}` }) }
+  fields.push({ label: 'Size', value: `${metrics.errors ? '≥ ' : ''}${formatSize(metrics.bytes, settings.units, settings.decimalPlaces)} (${metrics.bytes.toLocaleString('en-US')} ${t('bytes')})` })
   return fields
 }
 
 export function describeMetrics(metrics: Metrics, settings: Settings): string {
-  return describeMetricFields(metrics, settings).map(field => `${field.label}: ${field.value}`).join('\n')
+  return describeMetricFields(metrics, settings).map(field => `${t(field.label)}: ${field.value}`).join('\n')
 }

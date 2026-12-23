@@ -265,7 +265,7 @@ it('tinyPNG requires a configured key before making requests', async () => {
   let requested = false
   const plugin = createTinyPngPlugin(async () => { requested = true; throw new Error('Unexpected request') })
   const input = { bytes: await fixture('sample.png'), format: 'png' as const, quality: 75 }
-  assert.throws(() => plugin.compress(input, pluginContext('  ')), /User Settings/)
+  assert.throws(() => plugin.compress(input, pluginContext('  ')), /Asset Meter Settings/)
   assert.equal(requested, false)
 })
 
@@ -394,5 +394,22 @@ it('tinyPNG cancellation aborts uploads and downloads; timeout also aborts the r
       ? /exceeded 120 seconds/
       : /Compression cancelled/)
     assert.equal(requestSignal?.aborted, true)
+  }
+})
+
+it('runs the local codec outside the debugger and supports cancellation', async () => {
+  const previous = process.env.ASSET_METER_DEBUG
+  process.env.ASSET_METER_DEBUG = '1'
+  try {
+    const bytes = await fixture('sample.jpg')
+    const result = await startCompression(dist, bytes, 'jpeg', 90, 'webp').result
+    validateImage(result, 'webp')
+    const job = startCompression(dist, bytes, 'jpeg', 75)
+    job.cancel()
+    await assert.rejects(job.result, /cancelled/)
+  }
+  finally {
+    if (previous === undefined) { delete process.env.ASSET_METER_DEBUG }
+    else { process.env.ASSET_METER_DEBUG = previous }
   }
 })
