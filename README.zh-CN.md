@@ -38,7 +38,7 @@
 
 1. 如果仓库已提供发布包，从 [GitHub Releases](https://github.com/zyyv/asset-meter/releases) 下载 `.vsix`，在 **扩展 → ⋯ → 从 VSIX 安装…** 中选择它。也可以按[本地开发](#本地开发)的说明自行打包。
 2. 打开包含 `assets`、`public`、`static`、`images`、`img`、`media` 或 `fonts` 文件夹的工作区，悬停在匹配的文件或文件夹上查看体积。
-3. 需要完整行内标签时，先阅读[完整性警告与恢复](#完整性警告与恢复)，再在命令面板执行 **Asset Meter: Install / Reapply Native Explorer Patch**，然后点击 **Reload Window**。这一步会修改 VS Code 程序文件。
+3. 需要完整行内标签时，先阅读[完整性警告与恢复](#完整性警告与恢复)，再点击扩展首次激活时通知中的 **安装补丁**，或在命令面板执行 **Asset Meter: Install / Reapply Native Explorer Patch**，然后点击 **Reload Window**。这一步会修改 VS Code 程序文件。
 
 运行 **Asset Meter: Open Settings** 修改匹配规则。空文件夹显示 `0 files · 0 B`。将 `assetMeter.include` 设置为 `["**/*"]`，即可显示所有文件和文件夹的装饰。
 

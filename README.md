@@ -38,7 +38,7 @@ See file sizes and folder counts where you already work: VS Code's Explorer. Fin
 
 1. Install the `.vsix` from this project's [GitHub Releases](https://github.com/zyyv/asset-meter/releases), when available, using **Extensions → ⋯ → Install from VSIX…**. To build from source, see [Development](#development).
 2. Open a workspace containing an `assets`, `public`, `static`, `images`, `img`, `media` or `fonts` folder. Hover over matching files and folders to see their sizes.
-3. For full inline labels, first read [Integrity warning and recovery](#integrity-warning-and-recovery), then run **Asset Meter: Install / Reapply Native Explorer Patch** from the Command Palette and choose **Reload Window**. This step modifies VS Code program files.
+3. For full inline labels, first read [Integrity warning and recovery](#integrity-warning-and-recovery), then click **Install Patch** in the first activation notification or run **Asset Meter: Install / Reapply Native Explorer Patch** from the Command Palette and choose **Reload Window**. This step modifies VS Code program files.
 
 Run **Asset Meter: Open Settings** to customize matching rules. An empty folder displays `0 files · 0 B`. Set `assetMeter.include` to `["**/*"]` to decorate every file and folder.
 

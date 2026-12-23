@@ -14,6 +14,7 @@ import { registerGallery, selectGalleryImage } from './metadata/gallery'
 import { previewImage } from './metadata/preview'
 import { MetadataService } from './metadata/service'
 import { getNativePatchStatus, installNativePatch, restoreNativePatch } from './nativePatch'
+import { offerNativePatch } from './nativePatchNotice'
 import { assetResource, assetResources, deleteResource, registerResourceActions } from './resourceActions'
 import { SizeService } from './service'
 import { registerSettings } from './settingsPanel'
@@ -46,7 +47,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
     output.error('Failed to read native Explorer patch status.', error)
     return {
       installed: false,
-      needsUpgrade: false,
+      needsUpgrade: undefined,
       appliedAt: 0,
       reason: error instanceof Error
         ? error.message
@@ -188,7 +189,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
     vscode.commands.registerCommand('assetMeter.installNativePatch', async () => {
       try {
         output.info('Installing native Explorer patch.')
-        const result = await installNativePatch(vscode.env.appRoot)
+        const result = await vscode.window.withProgress({
+          location: vscode.ProgressLocation.Notification,
+          title: t('Asset Meter is installing the native Explorer patch…'),
+        }, () => installNativePatch(vscode.env.appRoot))
         output.info('Native Explorer patch installed; reload required.', JSON.stringify(result))
         const action = await vscode.window.showInformationMessage(t('Native Explorer patch installed. Original files are backed up. Reload to show file counts followed by sizes.'), t('Reload Window'))
         if (action) { await vscode.commands.executeCommand('workbench.action.reloadWindow') }
@@ -233,17 +237,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<AssetM
     }),
     new vscode.Disposable(() => { if (timer) { clearTimeout(timer) } pending.clear() }),
   )
-  const noticeKey = patchStatus.needsUpgrade ? 'nativePatchUpgradeV8NoticeShown' : 'nativePatchV8NoticeShown'
-  if (!nativePatchActive && !context.globalState.get(noticeKey, false)) {
-    void context.globalState.update(noticeKey, true)
-    void vscode.window.showInformationMessage(
-      patchStatus.needsUpgrade
-        ? t('Update the native Explorer patch to use consistent size colors in Explorer and Asset Meter. Original backups will be preserved.')
-        : t('Full inline labels require a reversible VS Code patch. It triggers an integrity warning and must be reapplied after editor updates.'),
-      patchStatus.needsUpgrade
-        ? t('Update Patch')
-        : t('Install Patch'),
-    ).then((action) => { if (action) { void vscode.commands.executeCommand('assetMeter.installNativePatch') } })
+  if (patchStatus.needsUpgrade !== undefined && !patchStatus.installed) {
+    void offerNativePatch(context.globalState, patchStatus.needsUpgrade)
+      .catch(error => output.error('Failed to offer native Explorer patch.', error))
   }
   return {
     getSize: async uri => service.isExcluded(uri) || !service.settings(uri).enabled
