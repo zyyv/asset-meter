@@ -659,6 +659,10 @@
     ]
   },
   "scripts": {
+    "docs:dev": "pnpm --filter @asset-meter/docs dev",
+    "docs:build": "pnpm --filter @asset-meter/docs build",
+    "docs:preview": "pnpm --filter @asset-meter/docs preview",
+    "docs:deploy": "pnpm --filter @asset-meter/docs run deploy",
     "build": "tsdown",
     "dev": "tsdown --watch",
     "typecheck": "tsc --noEmit",

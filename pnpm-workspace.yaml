@@ -2,7 +2,9 @@ minimumReleaseAgeExcludePrune: true
 trustPolicy: no-downgrade
 enableGlobalVirtualStore: false
 shellEmulator: true
-packages: []
+
+packages:
+  - docs
 
 overrides:
   undici-types: 6.23.0
@@ -11,3 +13,4 @@ allowBuilds:
   '@vscode/vsce-sign': true
   esbuild: true
   keytar: true
+  workerd: false
